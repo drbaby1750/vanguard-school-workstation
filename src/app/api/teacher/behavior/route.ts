@@ -6,7 +6,7 @@ import { getTeacherClassArmIds, verifyTeacherStudentAccess } from '@/lib/teacher
 const ALLOWED_TYPES = new Set(['MERIT', 'DEMERIT', 'INCIDENT']);
 
 export async function GET() {
-  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN']);
+  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN'], { moduleKey: 'CONDUCT' });
   if (error) return error;
 
   const allowedArmIds =
@@ -57,7 +57,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN']);
+  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN'], { moduleKey: 'CONDUCT' });
   if (error) return error;
 
   try {

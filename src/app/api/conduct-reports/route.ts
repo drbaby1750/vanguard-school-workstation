@@ -5,7 +5,7 @@ import { getTeacherClassArmIds, verifyTeacherStudentAccess } from '@/lib/teacher
 import { CONDUCT_SCOPES, CONDUCT_STATUSES } from '@/lib/conduct-consolidation';
 
 export async function GET(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['ADMIN', 'TEACHER']);
+  const { session, error } = await requireApiAuth(['ADMIN', 'TEACHER'], { moduleKey: 'CONDUCT' });
   if (error) return error;
 
   const { searchParams } = new URL(request.url);
@@ -239,7 +239,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['ADMIN', 'TEACHER']);
+  const { session, error } = await requireApiAuth(['ADMIN', 'TEACHER'], { moduleKey: 'CONDUCT' });
   if (error) return error;
 
   try {

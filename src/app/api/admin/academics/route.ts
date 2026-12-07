@@ -45,6 +45,7 @@ export async function GET() {
       orderBy: { label: 'asc' },
     }),
     prisma.subject.findMany({
+      where: { schoolId: session.schoolId },
       include: { department: { select: { id: true, name: true } } },
       orderBy: { name: 'asc' },
     }),
@@ -350,7 +351,7 @@ export async function POST(request: NextRequest) {
       }
 
       const subject = await prisma.subject.create({
-        data: { name, code, departmentId },
+        data: { schoolId: session.schoolId, name, code, departmentId },
       });
       await recordAuditLog({
         schoolId: session.schoolId,
@@ -368,7 +369,9 @@ export async function POST(request: NextRequest) {
 
     if (action === 'UPDATE_SUBJECT') {
       const subjectId = typeof body.subjectId === 'string' ? body.subjectId : '';
-      const existingSub = await prisma.subject.findUnique({ where: { id: subjectId } });
+      const existingSub = await prisma.subject.findFirst({
+        where: { id: subjectId, schoolId: session.schoolId },
+      });
       if (!existingSub) {
         return NextResponse.json({ error: 'Subject not found' }, { status: 404 });
       }
@@ -437,8 +440,8 @@ export async function POST(request: NextRequest) {
           where: { id: classArmId },
           select: { schoolId: true, label: true },
         }),
-        prisma.subject.findUnique({
-          where: { id: subjectId },
+        prisma.subject.findFirst({
+          where: { id: subjectId, schoolId: session.schoolId },
           select: { id: true, name: true },
         }),
       ]);

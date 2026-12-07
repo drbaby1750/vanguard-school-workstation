@@ -111,6 +111,7 @@ export async function POST(request: NextRequest) {
       select: { id: true },
     });
     if (existingGuardian) {
+      recordRegistrationAttempt(clientIp);
       return NextResponse.json(
         {
           error:

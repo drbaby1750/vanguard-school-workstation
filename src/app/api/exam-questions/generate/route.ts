@@ -5,7 +5,9 @@ import { verifyTeacherSubjectAccess } from '@/lib/teacher-guard';
 import { generateQuestionsFromNote } from '@/lib/question-generator';
 
 export async function POST(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN']);
+  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN'], {
+    moduleKey: 'EXAMINATIONS',
+  });
   if (error) return error;
 
   try {

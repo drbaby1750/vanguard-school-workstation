@@ -59,7 +59,9 @@ export async function GET(
   }
 
   const { searchParams } = new URL(request.url);
-  const asDownload = searchParams.get('download') === '1';
+  const asDownload =
+    searchParams.get('download') === '1' ||
+    (attachment.mimeType === 'application/pdf' && searchParams.get('inline') !== '1');
   const safeName = sanitizeFilename(attachment.originalName);
 
   return new NextResponse(new Uint8Array(data), {
@@ -70,6 +72,7 @@ export async function GET(
       'Content-Disposition': `${asDownload ? 'attachment' : 'inline'}; filename="${safeName}"`,
       'Cache-Control': 'private, no-store, max-age=0',
       'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
     },
   });
 }

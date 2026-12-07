@@ -28,13 +28,10 @@ export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { session, error } = await requireApiAuth([
-    'ADMIN',
-    'TEACHER',
-    'BOARDING_STAFF',
-    'MEDICAL_STAFF',
-    'PARENT',
-  ]);
+  const { session, error } = await requireApiAuth(
+    ['ADMIN', 'TEACHER', 'BOARDING_STAFF', 'MEDICAL_STAFF', 'PARENT'],
+    { moduleKey: 'COMMUNICATIONS' }
+  );
   if (error) return error;
 
   const { id } = await context.params;

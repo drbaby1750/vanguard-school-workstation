@@ -4,7 +4,9 @@ import { requireApiAuth } from '@/lib/session';
 import { verifyTeacherSubjectAccess } from '@/lib/teacher-guard';
 
 export async function GET(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN']);
+  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN'], {
+    moduleKey: 'EXAMINATIONS',
+  });
   if (error) return error;
 
   const { searchParams } = new URL(request.url);
@@ -54,7 +56,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN']);
+  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN'], {
+    moduleKey: 'EXAMINATIONS',
+  });
   if (error) return error;
 
   try {

@@ -4,7 +4,7 @@ import { requireApiAuth } from '@/lib/session';
 import { logServerError } from '@/lib/logger';
 
 export async function GET() {
-  const { session, error } = await requireApiAuth(['ADMIN']);
+  const { session, error } = await requireApiAuth(['ADMIN'], { moduleKey: 'BOARDING' });
   if (error) return error;
 
   const assignments = await prisma.hostelAssignment.findMany({
@@ -30,7 +30,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['ADMIN']);
+  const { session, error } = await requireApiAuth(['ADMIN'], { moduleKey: 'BOARDING' });
   if (error) return error;
 
   try {
@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['ADMIN']);
+  const { session, error } = await requireApiAuth(['ADMIN'], { moduleKey: 'BOARDING' });
   if (error) return error;
 
   const { searchParams } = new URL(request.url);

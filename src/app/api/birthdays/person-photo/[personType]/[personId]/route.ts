@@ -108,6 +108,7 @@ export async function GET(
       'Content-Length': String(bytes.length),
       'Cache-Control': 'private, no-store',
       'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
     },
   });
 }

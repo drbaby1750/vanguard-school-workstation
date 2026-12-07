@@ -39,7 +39,10 @@ export default async function AdminAcademicsPage() {
       },
       orderBy: { label: 'asc' },
     }),
-    prisma.subject.findMany({ orderBy: { name: 'asc' } }),
+    prisma.subject.findMany({
+      where: { schoolId: session.schoolId },
+      orderBy: { name: 'asc' },
+    }),
     prisma.staff.findMany({
       where: { schoolId: session.schoolId, role: 'TEACHER', active: true },
       select: { id: true, name: true },

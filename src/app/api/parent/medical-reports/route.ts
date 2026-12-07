@@ -9,7 +9,7 @@ import {
 } from '@/lib/medical-access';
 
 export async function GET(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['PARENT']);
+  const { session, error } = await requireApiAuth(['PARENT'], { moduleKey: 'MEDICAL' });
   if (error) return error;
 
   const { searchParams } = new URL(request.url);

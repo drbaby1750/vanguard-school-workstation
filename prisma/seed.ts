@@ -346,13 +346,13 @@ async function main() {
 
   // 7. Subjects & Assignments
   const mathSubject = await prisma.subject.create({
-    data: { name: 'Mathematics', code: 'MTH', departmentId: deptSciences.id },
+    data: { schoolId: school.id, name: 'Mathematics', code: 'MTH', departmentId: deptSciences.id },
   });
   await prisma.subject.create({
-    data: { name: 'English Language', code: 'ENG', departmentId: deptHumanities.id },
+    data: { schoolId: school.id, name: 'English Language', code: 'ENG', departmentId: deptHumanities.id },
   });
   const phySubject = await prisma.subject.create({
-    data: { name: 'Physics', code: 'PHY', departmentId: deptSciences.id },
+    data: { schoolId: school.id, name: 'Physics', code: 'PHY', departmentId: deptSciences.id },
   });
 
   const jss1AMath = await prisma.classArmSubject.create({

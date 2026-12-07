@@ -20,20 +20,6 @@ function getLocalLanHosts() {
 
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-const CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
-  "media-src 'self' blob:",
-  "font-src 'self' data:",
-  "connect-src 'self'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join('; ');
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -48,7 +34,6 @@ const nextConfig = {
         key: 'Permissions-Policy',
         value: 'camera=(self), microphone=(), geolocation=()',
       },
-      { key: 'Content-Security-Policy', value: CONTENT_SECURITY_POLICY },
       ...(IS_PROD
         ? [
             {

@@ -131,7 +131,7 @@ export async function GET(request: NextRequest) {
       },
       orderBy: { label: 'asc' },
     }),
-    prisma.subject.count(),
+    prisma.subject.count({ where: { schoolId } }),
     prisma.hostelHouse.findMany({
       where: { schoolId },
       select: {

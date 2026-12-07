@@ -6,7 +6,7 @@ export async function DELETE(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { session, error } = await requireApiAuth(['ADMIN']);
+  const { session, error } = await requireApiAuth(['ADMIN'], { moduleKey: 'COMMUNICATIONS' });
   if (error) return error;
 
   const { id } = await context.params;

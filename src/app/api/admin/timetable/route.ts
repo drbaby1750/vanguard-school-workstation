@@ -6,7 +6,9 @@ import { getStatusLabel } from '@/lib/ui-badges';
 const ALLOWED_DAYS = new Set(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY']);
 
 export async function GET(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['ADMIN', 'TEACHER']);
+  const { session, error } = await requireApiAuth(['ADMIN', 'TEACHER'], {
+    moduleKey: 'ACADEMICS',
+  });
   if (error) return error;
 
   const { searchParams } = new URL(request.url);
@@ -56,7 +58,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['ADMIN']);
+  const { session, error } = await requireApiAuth(['ADMIN'], {
+    moduleKey: 'ACADEMICS',
+  });
   if (error) return error;
 
   try {
@@ -178,7 +182,9 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['ADMIN']);
+  const { session, error } = await requireApiAuth(['ADMIN'], {
+    moduleKey: 'ACADEMICS',
+  });
   if (error) return error;
 
   const { searchParams } = new URL(request.url);

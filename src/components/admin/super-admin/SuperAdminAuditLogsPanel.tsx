@@ -7,15 +7,8 @@ import {
   getAuditActionLabel,
   getRoleDisplayLabel,
 } from '@/lib/ui-badges';
+import { downloadCsvFile, toCsv } from '@/lib/csv-utils';
 import type { AuditLogItem } from './types';
-
-function escapeCsv(v: unknown): string {
-  const s = String(v ?? '');
-  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-    return `"${s.replace(/"/g, '""')}"`;
-  }
-  return s;
-}
 
 export function SuperAdminAuditLogsPanel() {
   const [logs, setLogs] = useState<AuditLogItem[]>([]);
@@ -60,30 +53,22 @@ export function SuperAdminAuditLogsPanel() {
   }, [fetchLogs]);
 
   const exportCsv = () => {
-    const header = 'TIMESTAMP,ACTOR_NAME,ACTOR_ROLE,ACTION,TARGET_TYPE,TARGET_ID,SUMMARY,IP_ADDRESS';
-    const rows = logs.map((l) =>
-      [
-        l.createdAt,
-        l.actorName,
-        l.actorRole,
-        l.action,
-        l.targetType ?? '',
-        l.targetId ?? '',
-        l.summary,
-        l.ipAddress ?? '',
-      ]
-        .map(escapeCsv)
-        .join(',')
+    downloadCsvFile(
+      `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`,
+      toCsv(
+        ['TIMESTAMP', 'ACTOR_NAME', 'ACTOR_ROLE', 'ACTION', 'TARGET_TYPE', 'TARGET_ID', 'SUMMARY', 'IP_ADDRESS'],
+        logs.map((l) => [
+          l.createdAt,
+          l.actorName,
+          l.actorRole,
+          l.action,
+          l.targetType ?? '',
+          l.targetId ?? '',
+          l.summary,
+          l.ipAddress ?? '',
+        ])
+      )
     );
-    const blob = new Blob([[header, ...rows].join('\n')], {
-      type: 'text/csv;charset=utf-8;',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   return (

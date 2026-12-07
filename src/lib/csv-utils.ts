@@ -61,8 +61,10 @@ export function parseCsv(input: string): string[][] {
 }
 
 function sanitizeCsvCell(raw: string): string {
-  // Neutralize Excel formula injection while keeping valid phone numbers (+234...) and negative numbers intact
-  if (/^[=@\t\r]/.test(raw) || /^[+-](?![0-9\s().-])/.test(raw)) {
+  // Neutralize spreadsheet formula injection while keeping pure numeric scalars and phone numbers intact
+  const isSafeNumericOrPhone =
+    /^[+-]?\d+(?:\.\d+)?$/.test(raw) || /^\+[\d\s()-]{6,20}$/.test(raw);
+  if (!isSafeNumericOrPhone && /^[=+\-@\t\r]/.test(raw)) {
     return `'${raw}`;
   }
   return raw;

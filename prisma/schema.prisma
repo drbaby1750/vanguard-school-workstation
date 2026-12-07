@@ -27,6 +27,7 @@ model School {
 
   sessions                   AcademicSession[]
   classArms                  ClassArm[]
+  subjects                   Subject[]
   students                   Student[]
   staff                      Staff[]
   hostelHouses               HostelHouse[]
@@ -132,11 +133,15 @@ model ClassArm {
 
 model Subject {
   id           String            @id @default(cuid())
+  schoolId     String
+  school       School            @relation(fields: [schoolId], references: [id])
   name         String
   code         String?
   departmentId String?
   department   Department?       @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   classArms    ClassArmSubject[]
+
+  @@index([schoolId])
 }
 
 model ClassArmSubject {

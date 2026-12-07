@@ -5,6 +5,7 @@ import { hasPermission } from '@/lib/governance';
 import { getRequestIp, recordAuditLog } from '@/lib/audit';
 import { hashQrToken, normalizeScannedQrInput } from '@/lib/qr-tokens';
 import { formatDisplayDateTime, getStatusLabel } from '@/lib/ui-badges';
+import { checkEndpointRateLimit, getClientIp } from '@/lib/rate-limit';
 import {
   GATE_PASS_STAFF_SELECT,
   isPendingStatus,
@@ -163,6 +164,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { error: 'You do not have permission to scan or verify gate passes.' },
       { status: 403 }
+    );
+  }
+
+  const clientIp = getClientIp(request);
+  const rate = checkEndpointRateLimit('verify-gate-pass', `${session.userId}:${clientIp}`, 60, 5 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Too many gate pass checks. Please wait ${rate.retryAfterSeconds} seconds.` },
+      { status: 429, headers: { 'Retry-After': String(rate.retryAfterSeconds) } }
     );
   }
 

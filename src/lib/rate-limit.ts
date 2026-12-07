@@ -42,11 +42,9 @@ function setBounded(key: string, timestamps: number[]): void {
 }
 
 export function getClientIp(request: NextRequest): string {
-  const realIp = request.headers.get('x-real-ip')?.trim();
-  if (realIp) return realIp;
   const forwarded = request.headers.get('x-forwarded-for');
   if (forwarded) {
-    // Use rightmost proxy-appended entry rather than spoofable index 0
+    // Use rightmost proxy-appended entry rather than spoofable leftmost entries
     const parts = forwarded
       .split(',')
       .map((s) => s.trim())
@@ -55,6 +53,8 @@ export function getClientIp(request: NextRequest): string {
       return parts[parts.length - 1];
     }
   }
+  const realIp = request.headers.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
   return 'local';
 }
 
@@ -160,4 +160,31 @@ export function recordRegistrationAttempt(ip: string): void {
   const valid = prune(key, now);
   valid.push(now);
   setBounded(key, valid);
+}
+
+/**
+ * Bounded sliding-window rate limiter for verification and security-sensitive routes.
+ */
+export function checkEndpointRateLimit(
+  scope: string,
+  identifier: string,
+  maxHits: number,
+  windowMs: number
+): { allowed: true } | { allowed: false; retryAfterSeconds: number } {
+  const now = Date.now();
+  const key = `ep:${scope}:${identifier}`;
+  const entry = store.get(key);
+  const valid = entry ? entry.timestamps.filter((ts) => now - ts < windowMs) : [];
+  if (valid.length >= maxHits) {
+    const oldest = valid[0] ?? now;
+    const retryAfterSeconds = Math.max(
+      1,
+      Math.ceil((windowMs - (now - oldest)) / 1000)
+    );
+    setBounded(key, valid);
+    return { allowed: false, retryAfterSeconds };
+  }
+  valid.push(now);
+  setBounded(key, valid);
+  return { allowed: true };
 }

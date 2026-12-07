@@ -7,7 +7,9 @@ export async function GET(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN']);
+  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN'], {
+    moduleKey: 'EXAMINATIONS',
+  });
   if (error) return error;
 
   const { id } = await context.params;
@@ -42,7 +44,9 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN']);
+  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN'], {
+    moduleKey: 'EXAMINATIONS',
+  });
   if (error) return error;
 
   const { id } = await context.params;
@@ -84,7 +88,9 @@ export async function DELETE(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN']);
+  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN'], {
+    moduleKey: 'EXAMINATIONS',
+  });
   if (error) return error;
 
   const { id } = await context.params;

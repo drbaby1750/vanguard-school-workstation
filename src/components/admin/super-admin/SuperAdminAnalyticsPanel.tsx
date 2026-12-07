@@ -3,15 +3,8 @@
 import React from 'react';
 import { Download, Printer } from 'lucide-react';
 import { formatDisplayDate, formatNairaFromKobo, getStatusLabel } from '@/lib/ui-badges';
+import { downloadCsvFile, toCsv } from '@/lib/csv-utils';
 import type { SuperAdminOverviewPayload } from './types';
-
-function escapeCsvCell(val: unknown): string {
-  const s = String(val ?? '');
-  if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-    return `"${s.replace(/"/g, '""')}"`;
-  }
-  return s;
-}
 
 export function SuperAdminAnalyticsPanel({
   overview,
@@ -27,76 +20,56 @@ export function SuperAdminAnalyticsPanel({
   const { analytics, sessions, terms, school } = overview;
 
   const exportAnalyticsCsv = () => {
-    const lines: string[] = [];
-    lines.push('SECTION,LABEL,METRIC_1,METRIC_2,METRIC_3,METRIC_4');
+    const rows: Array<Array<string | number>> = [];
 
     for (const row of analytics.academicsByClassArm) {
-      lines.push(
-        [
-          'ACADEMICS_BY_ARM',
-          row.classArmLabel,
-          `Avg=${row.averagePercentage}%`,
-          `Entries=${row.entries}`,
-          `Published=${row.publishedEntries}`,
-          JSON.stringify(row.gradeDistribution),
-        ]
-          .map(escapeCsvCell)
-          .join(',')
-      );
+      rows.push([
+        'ACADEMICS_BY_ARM',
+        row.classArmLabel,
+        `Avg=${row.averagePercentage}%`,
+        `Entries=${row.entries}`,
+        `Published=${row.publishedEntries}`,
+        JSON.stringify(row.gradeDistribution),
+      ]);
     }
 
     for (const row of analytics.feesByTerm) {
-      lines.push(
-        [
-          'FEES_BY_TERM',
-          `${row.termLabel} (${row.sessionLabel})`,
-          `Invoices=${row.invoiceCount}`,
-          `BilledNaira=${row.billedKobo / 100}`,
-          `CollectedNaira=${row.collectedKobo / 100}`,
-          `Rate=${row.collectionRatePct}%`,
-        ]
-          .map(escapeCsvCell)
-          .join(',')
-      );
+      rows.push([
+        'FEES_BY_TERM',
+        `${row.termLabel} (${row.sessionLabel})`,
+        `Invoices=${row.invoiceCount}`,
+        `BilledNaira=${row.billedKobo / 100}`,
+        `CollectedNaira=${row.collectedKobo / 100}`,
+        `Rate=${row.collectionRatePct}%`,
+      ]);
     }
 
     for (const row of analytics.attendance7dByDay) {
-      lines.push(
-        [
-          'ATTENDANCE_7D',
-          row.date,
-          `Present=${row.present}`,
-          `Absent=${row.absent}`,
-          `Late=${row.late}`,
-          `Total=${row.total}`,
-        ]
-          .map(escapeCsvCell)
-          .join(',')
-      );
+      rows.push([
+        'ATTENDANCE_7D',
+        row.date,
+        `Present=${row.present}`,
+        `Absent=${row.absent}`,
+        `Late=${row.late}`,
+        `Total=${row.total}`,
+      ]);
     }
 
     for (const row of analytics.boardingByHouse) {
-      lines.push(
-        [
-          'BOARDING_HOUSE',
-          row.houseName,
-          `Boarders=${row.assignedBoarders}`,
-          `Staff=${row.assignedStaff}`,
-          `OverdueExeats=${row.overdueExeats}`,
-          '',
-        ]
-          .map(escapeCsvCell)
-          .join(',')
-      );
+      rows.push([
+        'BOARDING_HOUSE',
+        row.houseName,
+        `Boarders=${row.assignedBoarders}`,
+        `Staff=${row.assignedStaff}`,
+        `OverdueExeats=${row.overdueExeats}`,
+        '',
+      ]);
     }
 
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `school-analytics-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsvFile(
+      `school-analytics-${new Date().toISOString().slice(0, 10)}.csv`,
+      toCsv(['SECTION', 'LABEL', 'METRIC_1', 'METRIC_2', 'METRIC_3', 'METRIC_4'], rows)
+    );
   };
 
   return (

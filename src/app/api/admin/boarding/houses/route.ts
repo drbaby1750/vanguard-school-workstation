@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireApiAuth } from '@/lib/session';
 
 export async function GET() {
-  const { session, error } = await requireApiAuth(['ADMIN']);
+  const { session, error } = await requireApiAuth(['ADMIN'], { moduleKey: 'BOARDING' });
   if (error) return error;
 
   const [houses, boarders, boardingStaff, exeats] = await Promise.all([
@@ -83,7 +83,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['ADMIN']);
+  const { session, error } = await requireApiAuth(['ADMIN'], { moduleKey: 'BOARDING' });
   if (error) return error;
 
   try {

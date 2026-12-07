@@ -5,7 +5,7 @@ import { resolveParentAccessibleStudentIds } from '@/lib/parent-scope';
 import { parseSnapshotJson } from '@/lib/grading';
 
 export async function GET(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['PARENT']);
+  const { session, error } = await requireApiAuth(['PARENT'], { moduleKey: 'RESULTS' });
   if (error) return error;
 
   const { searchParams } = new URL(request.url);

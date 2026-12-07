@@ -7,7 +7,7 @@ import {
 } from '@/lib/boarding-guard';
 
 export async function GET(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['BOARDING_STAFF', 'ADMIN']);
+  const { session, error } = await requireApiAuth(['BOARDING_STAFF', 'ADMIN'], { moduleKey: 'BOARDING' });
   if (error) return error;
 
   const { searchParams } = new URL(request.url);
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['BOARDING_STAFF', 'ADMIN']);
+  const { session, error } = await requireApiAuth(['BOARDING_STAFF', 'ADMIN'], { moduleKey: 'BOARDING' });
   if (error) return error;
 
   try {
@@ -130,7 +130,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['BOARDING_STAFF', 'ADMIN']);
+  const { session, error } = await requireApiAuth(['BOARDING_STAFF', 'ADMIN'], { moduleKey: 'BOARDING' });
   if (error) return error;
 
   try {

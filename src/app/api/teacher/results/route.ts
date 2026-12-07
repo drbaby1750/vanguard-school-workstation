@@ -6,7 +6,7 @@ import { validateScores } from '@/lib/grading';
 import { logServerError } from '@/lib/logger';
 
 export async function GET(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN']);
+  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN'], { moduleKey: 'RESULTS' });
   if (error) return error;
 
   const { searchParams } = new URL(request.url);
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN']);
+  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN'], { moduleKey: 'RESULTS' });
   if (error) return error;
 
   try {

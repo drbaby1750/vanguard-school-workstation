@@ -16,6 +16,7 @@ import {
   renderBirthdayTemplate,
 } from '@/lib/birthdays';
 import { deliverBirthdayNotification } from '@/lib/birthday-scheduler';
+import { logServerError } from '@/lib/logger';
 
 const CHANNEL_SET = new Set<BirthdayChannel>([
   'IN_APP',
@@ -618,9 +619,9 @@ export async function PATCH(request: NextRequest) {
 
     return NextResponse.json({ error: 'Unsupported action.' }, { status: 400 });
   } catch (err) {
-    console.error('[PATCH /api/birthdays/notifications]', err);
+    logServerError('[PATCH /api/birthdays/notifications]', err);
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : 'Failed to update notification.' },
+      { error: 'Failed to update notification.' },
       { status: 500 }
     );
   }

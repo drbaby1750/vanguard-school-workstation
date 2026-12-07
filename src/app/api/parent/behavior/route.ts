@@ -4,7 +4,7 @@ import { requireApiAuth } from '@/lib/session';
 import { resolveParentAccessibleStudentIds } from '@/lib/parent-scope';
 
 export async function GET(request: NextRequest) {
-  const { session, error } = await requireApiAuth(['PARENT']);
+  const { session, error } = await requireApiAuth(['PARENT'], { moduleKey: 'CONDUCT' });
   if (error) return error;
 
   const { searchParams } = new URL(request.url);

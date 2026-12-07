@@ -1,3 +1,5 @@
+import { downloadCsvFile, toCsv } from '@/lib/csv-utils';
+
 export interface PtaAttachmentItem {
   id: string;
   meetingId: string;
@@ -365,24 +367,5 @@ export function ptaBadgeClass(status: string): string {
 }
 
 export function downloadCsv(filename: string, headers: string[], rows: Array<Array<string | number | null | undefined>>) {
-  const escape = (v: unknown) => {
-    const str = v == null ? '' : String(v);
-    if (/[",\n\r]/.test(str)) {
-      return `"${str.replace(/"/g, '""')}"`;
-    }
-    return str;
-  };
-  const csv = [
-    headers.map(escape).join(','),
-    ...rows.map((r) => r.map(escape).join(',')),
-  ].join('\r\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  downloadCsvFile(filename, toCsv(headers, rows));
 }

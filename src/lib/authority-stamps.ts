@@ -1176,11 +1176,18 @@ export async function verifyAuthorityDocumentLookup(input: {
   documentRef?: string | null;
   verificationCode?: string | null;
   ipAddress?: string | null;
-  actor?: { id?: string | null; name?: string; role?: string } | null;
+  actor?: {
+    id?: string | null;
+    name?: string;
+    role?: string;
+    schoolId?: string | null;
+    isAuthorisedStaff?: boolean;
+  } | null;
 }) {
   const rawToken = normalizeScannedQrInput(input.token || '');
   const cleanRef = (input.documentRef || '').trim().toUpperCase();
   const cleanCode = (input.verificationCode || '').trim().toUpperCase();
+  const isAuthorisedStaff = Boolean(input.actor?.id && input.actor?.isAuthorisedStaff);
 
   let version = null;
   if (rawToken.startsWith('vsw1doc.')) {
@@ -1213,10 +1220,10 @@ export async function verifyAuthorityDocumentLookup(input: {
         version = { ...matched, document: doc };
       }
     }
-  } else if (cleanRef && input.actor?.id) {
-    // Authenticated staff lookup by reference alone
-    const doc = await prisma.authorityDocument.findUnique({
-      where: { documentRef: cleanRef },
+  } else if (cleanRef && isAuthorisedStaff && input.actor?.schoolId) {
+    // Ref-only lookup without verification code is strictly limited to authorised staff in the same school
+    const doc = await prisma.authorityDocument.findFirst({
+      where: { documentRef: cleanRef, schoolId: input.actor.schoolId },
       include: {
         versions: {
           orderBy: { versionNumber: 'desc' },
@@ -1243,12 +1250,16 @@ export async function verifyAuthorityDocumentLookup(input: {
   }
 
   const doc = version.document;
+  const sameSchoolAuthorisedStaff = Boolean(
+    isAuthorisedStaff && input.actor?.schoolId && input.actor.schoolId === doc.schoolId
+  );
+
   const category = await prisma.documentAuthorityCategory.findUnique({
     where: { schoolId_code: { schoolId: doc.schoolId, code: doc.categoryCode } },
     select: { name: true, publicVerifiable: true, isConfidential: true },
   });
 
-  if (!input.actor?.id && category && !category.publicVerifiable) {
+  if (!sameSchoolAuthorisedStaff && category && !category.publicVerifiable) {
     return {
       found: false as const,
       validityStatus: 'RESTRICTED' as const,
@@ -1341,7 +1352,7 @@ export async function verifyAuthorityDocumentLookup(input: {
     status: version.status,
     revokedAt: version.revokedAt ? version.revokedAt.toISOString() : null,
     revocationReason: version.revocationReason,
-    verificationCode: version.verificationCode,
+    verificationCode: sameSchoolAuthorisedStaff ? version.verificationCode : null,
     verificationCount: version.verificationCount + 1,
     isConfidential: isConfidentialDoc,
   };

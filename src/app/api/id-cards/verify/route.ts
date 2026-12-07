@@ -4,6 +4,7 @@ import { requireApiAuth } from '@/lib/session';
 import { getRequestIp, recordAuditLog } from '@/lib/audit';
 import { hashQrToken, normalizeScannedQrInput } from '@/lib/qr-tokens';
 import { deriveStaffIdentifier } from '@/lib/id-cards';
+import { checkEndpointRateLimit, getClientIp } from '@/lib/rate-limit';
 
 export async function POST(request: NextRequest) {
   const { session, error } = await requireApiAuth(
@@ -11,6 +12,15 @@ export async function POST(request: NextRequest) {
     { moduleKey: 'ID_CARDS' }
   );
   if (error) return error;
+
+  const clientIp = getClientIp(request);
+  const rate = checkEndpointRateLimit('verify-id-card', `${session.userId}:${clientIp}`, 60, 5 * 60 * 1000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: `Too many ID verification attempts. Please wait ${rate.retryAfterSeconds} seconds.` },
+      { status: 429, headers: { 'Retry-After': String(rate.retryAfterSeconds) } }
+    );
+  }
 
   try {
     const body = await request.json().catch(() => null);

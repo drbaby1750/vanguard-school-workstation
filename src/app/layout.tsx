@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { DM_Sans } from 'next/font/google';
 import '../../variables.css';
 import './globals.css';
@@ -17,11 +18,13 @@ export const metadata: Metadata = {
     'Operations platform for The Vanguard School Work Station — academics, offline-first attendance, fees, boarding, and parent portal.',
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Force dynamic rendering so per-request CSP nonces from proxy.ts attach to Next.js scripts
+  await headers();
   return (
     <html lang="en" className={dmSans.variable} suppressHydrationWarning>
       <body className="font-body bg-pearl-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased">

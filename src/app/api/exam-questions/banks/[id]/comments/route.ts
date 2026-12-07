@@ -7,7 +7,9 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN']);
+  const { session, error } = await requireApiAuth(['TEACHER', 'ADMIN'], {
+    moduleKey: 'EXAMINATIONS',
+  });
   if (error) return error;
 
   const { id } = await context.params;

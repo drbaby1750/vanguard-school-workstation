@@ -47,6 +47,7 @@ async function fetchDepartmentPayload(schoolId: string) {
       orderBy: { label: 'asc' },
     }),
     prisma.subject.findMany({
+      where: { schoolId },
       select: { id: true, name: true, code: true, departmentId: true },
       orderBy: { name: 'asc' },
     }),
@@ -137,7 +138,7 @@ export async function POST(request: NextRequest) {
       }
       if (subjectIds.length > 0) {
         await tx.subject.updateMany({
-          where: { id: { in: subjectIds } },
+          where: { id: { in: subjectIds }, schoolId: session.schoolId },
           data: { departmentId: dept.id },
         });
       }
@@ -279,12 +280,12 @@ export async function PATCH(request: NextRequest) {
 
       if (hasSubjects) {
         await tx.subject.updateMany({
-          where: { departmentId: existing.id },
+          where: { departmentId: existing.id, schoolId: session.schoolId },
           data: { departmentId: null },
         });
         if (subjectIds.length > 0) {
           await tx.subject.updateMany({
-            where: { id: { in: subjectIds } },
+            where: { id: { in: subjectIds }, schoolId: session.schoolId },
             data: { departmentId: existing.id },
           });
         }
@@ -358,7 +359,7 @@ export async function DELETE(request: NextRequest) {
         data: { departmentId: null },
       }),
       prisma.subject.updateMany({
-        where: { departmentId: existing.id },
+        where: { departmentId: existing.id, schoolId: session.schoolId },
         data: { departmentId: null },
       }),
       prisma.staff.updateMany({
