@@ -1,0 +1,2167 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model School {
+  id                          String   @id @default(cuid())
+  name                        String
+  code                        String   @default("VSW")
+  address                     String   @default("The Vanguard School Work Station, Nigeria")
+  logoStorageKey              String?
+  logoMimeType                String?
+  idCardDefaultValidityDays   Int      @default(365)
+  autoDeactivateCardsOnExit   Boolean  @default(true)
+  gatePassPolicyJson          String   @default("{}")
+  birthdaySettingsJson        String   @default("{}")
+  ptaSettingsJson             String   @default("{}")
+  inventorySettingsJson       String   @default("{}")
+  authoritySettingsJson       String   @default("{}")
+  caWeight                    Float    @default(40.0)
+  examWeight                  Float    @default(60.0)
+  createdAt                   DateTime @default(now())
+
+  sessions                   AcademicSession[]
+  classArms                  ClassArm[]
+  students                   Student[]
+  staff                      Staff[]
+  hostelHouses               HostelHouse[]
+  announcements              Announcement[]
+  medicalReports             MedicalReport[]
+  conductReports             ConductReport[]
+  parentInvites              ParentInvite[]
+  parentRegistrationRequests ParentRegistrationRequest[]
+  departments                Department[]
+  moduleAccesses             SchoolModuleAccess[]
+  auditLogs                  AuditLog[]
+  idCards                    IdCard[]
+  idCardTemplates            IdCardTemplate[]
+  idCardEvents               IdCardEvent[]
+  idCardBatches              IdCardGenerationBatch[]
+  gatePasses                 GatePass[]
+  gateMovementLogs           GateMovementLog[]
+  gatePassEvents             GatePassEvent[]
+  gatePassNotifications      GatePassNotification[]
+  birthdayMessageTemplates   BirthdayMessageTemplate[]
+  birthdayCardTemplates      BirthdayCardTemplate[]
+  birthdayCards              BirthdayCard[]
+  birthdayNotifications      BirthdayNotification[]
+  birthdayAnnouncements      BirthdayAnnouncement[]
+  birthdayJobRuns            BirthdayJobRun[]
+  ptaMeetings                PtaMeeting[]
+  ptaMeetingRevisions        PtaMeetingRevision[]
+  ptaInvitations             PtaInvitation[]
+  ptaAgendaItems             PtaAgendaItem[]
+  ptaAttendance              PtaAttendance[]
+  ptaMinutes                 PtaMinutes[]
+  ptaMinutesRevisions        PtaMinutesRevision[]
+  ptaResolutions             PtaResolution[]
+  ptaFollowUpActions         PtaFollowUpAction[]
+  ptaParentFeedback          PtaParentFeedback[]
+  ptaAttachments             PtaAttachment[]
+  studentLockers             StudentLocker[]
+  lockerAssignments          LockerAssignment[]
+  lockerInspections          LockerInspection[]
+  inventoryCategories        InventoryCategory[]
+  inventoryItems             InventoryItem[]
+  studentInventoryAllocations StudentInventoryAllocation[]
+  inventoryTransactions      InventoryTransaction[]
+  damagedMissingReports      DamagedMissingReport[]
+  inventoryAttachments       InventoryMediaAttachment[]
+  inventoryReminders         InventoryReminderNotification[]
+  authorityStamps             AuthorityStamp[]
+  authoritySignatories        AuthoritySignatory[]
+  authorityDocumentCategories DocumentAuthorityCategory[]
+  authorityDocuments          AuthorityDocument[]
+  authorityDocumentEvents     AuthorityDocumentEvent[]
+}
+
+model AcademicSession {
+  id       String @id @default(cuid())
+  schoolId String
+  school   School @relation(fields: [schoolId], references: [id])
+  label    String // e.g. "2025/2026"
+
+  terms          Term[]
+  medicalReports MedicalReport[]
+  conductReports ConductReport[]
+  idCards        IdCard[]
+  gatePasses        GatePass[]
+  ptaMeetings       PtaMeeting[]
+  lockerAssignments LockerAssignment[]
+}
+
+model Term {
+  id        String          @id @default(cuid())
+  sessionId String
+  session   AcademicSession @relation(fields: [sessionId], references: [id])
+  label     String          // e.g. "First Term"
+  startDate DateTime
+  endDate   DateTime
+
+  results        Result[]
+  invoices       FeeInvoice[]
+  teachingNotes  TeachingNote[]
+  questionBanks  ExamQuestionBank[]
+  assignments    Assignment[]
+  medicalReports MedicalReport[]
+  conductReports    ConductReport[]
+  ptaMeetings       PtaMeeting[]
+  lockerAssignments LockerAssignment[]
+}
+
+model ClassArm {
+  id            String      @id @default(cuid())
+  schoolId      String
+  school        School      @relation(fields: [schoolId], references: [id])
+  label         String      // e.g. "JSS1A"
+  formTeacherId String?
+  formTeacher   Staff?      @relation("FormTeacher", fields: [formTeacherId], references: [id])
+  departmentId  String?
+  department    Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  students      Student[]
+  subjects      ClassArmSubject[]
+  announcements Announcement[]
+  ptaMeetings   PtaMeeting[]
+}
+
+model Subject {
+  id           String            @id @default(cuid())
+  name         String
+  code         String?
+  departmentId String?
+  department   Department?       @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  classArms    ClassArmSubject[]
+}
+
+model ClassArmSubject {
+  id         String   @id @default(cuid())
+  classArmId String
+  classArm   ClassArm @relation(fields: [classArmId], references: [id])
+  subjectId  String
+  subject    Subject  @relation(fields: [subjectId], references: [id])
+  teacherId  String?
+  teacher    Staff?   @relation("SubjectTeacher", fields: [teacherId], references: [id])
+
+  results           Result[]
+  attendanceRecords Attendance[]
+  teachingNotes     TeachingNote[]
+  questionBanks     ExamQuestionBank[]
+  assignments       Assignment[]
+  timetablePeriods  TimetablePeriod[]
+
+  @@unique([classArmId, subjectId])
+}
+
+model Student {
+  id          String   @id @default(cuid())
+  schoolId    String
+  school      School   @relation(fields: [schoolId], references: [id])
+  firstName   String
+  lastName    String
+  regNumber           String    @unique
+  dateOfBirth         DateTime?
+  allowBirthdayNotice Boolean   @default(true)
+  isBoarder           Boolean   @default(false)
+  status      String   @default("ACTIVE") // ACTIVE | SUSPENDED | WITHDRAWN | GRADUATED
+  classArmId  String
+  classArm    ClassArm @relation(fields: [classArmId], references: [id])
+
+  // Medical notes visible only to boarding staff and admin (FR25)
+  medicalNotes String?
+
+  createdAt DateTime @default(now())
+
+  guardians             StudentGuardian[]
+  attendance            Attendance[]
+  results               Result[]
+  invoices              FeeInvoice[]
+  hostelAssignment      HostelAssignment?
+  exeats                Exeat[]
+  assignmentSubmissions AssignmentSubmission[]
+  behaviorLogs               BehaviorLog[]
+  medicalReports             MedicalReport[]
+  conductReports             ConductReport[]
+  parentInvites              ParentInvite[]
+  parentRegistrationRequests ParentRegistrationRequest[]
+  idCards                    IdCard[]                   @relation("StudentIdCards")
+  gatePasses                 GatePass[]
+  gateMovementLogs           GateMovementLog[]
+  birthdayCards              BirthdayCard[]
+  birthdayNotifications      BirthdayNotification[]
+  ptaInvitations             PtaInvitation[]
+  ptaAttendance              PtaAttendance[]
+  ptaParentFeedback          PtaParentFeedback[]
+  lockerAssignments          LockerAssignment[]
+  lockerInspections          LockerInspection[]
+  inventoryAllocations       StudentInventoryAllocation[]
+  inventoryTransactions      InventoryTransaction[]
+  damagedMissingReports      DamagedMissingReport[]
+}
+
+model Guardian {
+  id                        String    @id @default(cuid())
+  name                      String
+  email                     String    @unique
+  phone                     String
+  passwordHash              String    @default("$2a$10$vKk9...hashed") // bcrypt password hash
+  active                    Boolean   @default(true)
+  suspendedAt               DateTime?
+  lastLoginAt               DateTime?
+  birthdayOptIn             Boolean   @default(true)
+  birthdayAnnouncementOptIn Boolean   @default(true)
+  birthdayChannelPref       String    @default("IN_APP") // IN_APP | EMAIL | SMS | WHATSAPP
+
+  students              StudentGuardian[]
+  medicalRemarks        MedicalReportRemark[]
+  conductRemarks        ConductReportRemark[]
+  redeemedInvites       ParentInvite[]
+  registrationRequests  ParentRegistrationRequest[]
+  requestedGatePasses   GatePass[]                  @relation("GatePassRequestedGuardian")
+  authorizedGatePasses  GatePass[]                  @relation("GatePassAuthorizedGuardian")
+  birthdayNotifications BirthdayNotification[]
+  ptaInvitations        PtaInvitation[]
+  ptaAttendance         PtaAttendance[]
+  ptaFeedback           PtaParentFeedback[]
+}
+
+model StudentGuardian {
+  id         String   @id @default(cuid())
+  studentId  String
+  student    Student  @relation(fields: [studentId], references: [id])
+  guardianId String
+  guardian   Guardian @relation(fields: [guardianId], references: [id])
+
+  @@unique([studentId, guardianId])
+}
+
+model Staff {
+  id                   String    @id @default(cuid())
+  schoolId             String
+  school               School    @relation(fields: [schoolId], references: [id])
+  name                 String
+  email                String    @unique
+  passwordHash         String
+  role                 String    // StaffRole: ADMIN | TEACHER | BOARDING_STAFF | MEDICAL_STAFF
+  isSuperAdmin         Boolean   @default(false)
+  staffType            String    @default("TEACHING") // TEACHING | NON_TEACHING | ADMINISTRATION
+  staffCode            String?
+  jobTitle             String?
+  departmentId         String?
+  department           Department? @relation("StaffDepartment", fields: [departmentId], references: [id], onDelete: SetNull)
+  delegatedPermissions String    @default("[]") // JSON array of PermissionKey strings
+  moduleOverrides      String    @default("{}") // JSON map of { [ModuleKey]: boolean }
+  dateOfBirth          DateTime?
+  active               Boolean   @default(true)
+  lastLoginAt          DateTime?
+
+  classArmsFormTeacher    ClassArm[]                  @relation("FormTeacher")
+  subjectAssignments      ClassArmSubject[]           @relation("SubjectTeacher")
+  hostelHouseId           String?
+  hostelHouse             HostelHouse?                @relation(fields: [hostelHouseId], references: [id])
+  headedDepartments       Department[]                @relation("DepartmentHead")
+  updatedModuleConfigs    SchoolModuleAccess[]        @relation("ModuleConfigUpdater")
+  approvedExeats          Exeat[]                     @relation("ApprovingStaff")
+  teachingNotes           TeachingNote[]
+  createdQuestionBanks    ExamQuestionBank[]
+  questionBankComments    QuestionBankComment[]
+  createdAssignments      Assignment[]
+  gradedSubmissions       AssignmentSubmission[]      @relation("GradedByStaff")
+  recordedBehaviorLogs    BehaviorLog[]
+  submittedMedicalReports MedicalReport[]             @relation("SubmittedMedicalReports")
+  approvedMedicalReports  MedicalReport[]             @relation("ApprovedMedicalReports")
+  uploadedMedicalMedia    MedicalReportAttachment[]
+  medicalReportRemarks    MedicalReportRemark[]
+  authoredConductReports  ConductReport[]             @relation("AuthoredConductReports")
+  approvedConductReports  ConductReport[]             @relation("ApprovedConductReports")
+  conductReportRemarks    ConductReportRemark[]
+  createdParentInvites    ParentInvite[]              @relation("CreatedParentInvites")
+  reviewedParentRequests  ParentRegistrationRequest[] @relation("ReviewedParentRequests")
+  idCards                 IdCard[]                    @relation("StaffIdCards")
+  issuedIdCards           IdCard[]                    @relation("IssuedIdCards")
+  revokedIdCards          IdCard[]                    @relation("RevokedIdCards")
+  suspendedIdCards        IdCard[]                    @relation("SuspendedIdCards")
+  updatedIdCardTemplates  IdCardTemplate[]            @relation("UpdatedIdCardTemplates")
+  idCardGenerationBatches IdCardGenerationBatch[]     @relation("CreatedIdCardBatches")
+  requestedGatePasses     GatePass[]                  @relation("GatePassRequestedStaff")
+  approvedGatePasses      GatePass[]                  @relation("GatePassApprovedBy")
+  rejectedGatePasses      GatePass[]                  @relation("GatePassRejectedBy")
+  consentWaivedGatePasses GatePass[]                  @relation("GatePassConsentWaivedBy")
+  revokedGatePasses       GatePass[]                  @relation("GatePassRevokedBy")
+  checkedOutGatePasses           GatePass[]                  @relation("GatePassCheckedOutBy")
+  checkedInGatePasses            GatePass[]                  @relation("GatePassCheckedInBy")
+  recordedGateMovements          GateMovementLog[]           @relation("GateMovementRecordedBy")
+  createdBirthdayTemplates       BirthdayMessageTemplate[]   @relation("CreatedBirthdayTemplates")
+  birthdayCards                  BirthdayCard[]
+  createdBirthdayCards           BirthdayCard[]              @relation("CreatedBirthdayCards")
+  birthdayNotifications          BirthdayNotification[]
+  createdBirthdayNotifications   BirthdayNotification[]      @relation("CreatedBirthdayNotifications")
+  approvedBirthdayNotifications  BirthdayNotification[]      @relation("ApprovedBirthdayNotifications")
+  createdBirthdayAnnouncements   BirthdayAnnouncement[]      @relation("CreatedBirthdayAnnouncements")
+  approvedBirthdayAnnouncements  BirthdayAnnouncement[]      @relation("ApprovedBirthdayAnnouncements")
+  triggeredBirthdayJobs          BirthdayJobRun[]            @relation("TriggeredBirthdayJobs")
+  organizedPtaMeetings           PtaMeeting[]                @relation("PtaMeetingOrganizer")
+  createdPtaMeetings             PtaMeeting[]                @relation("PtaMeetingCreator")
+  changedPtaMeetingRevisions     PtaMeetingRevision[]        @relation("PtaMeetingRevisionAuthor")
+  updatedPtaRsvps                PtaInvitation[]             @relation("PtaRsvpUpdater")
+  presentingPtaAgendaItems       PtaAgendaItem[]             @relation("PtaAgendaPresenter")
+  ptaAttendanceRecords           PtaAttendance[]             @relation("PtaAttendeeStaff")
+  recordedPtaAttendances         PtaAttendance[]             @relation("PtaAttendanceRecorder")
+  presidedPtaMinutes             PtaMinutes[]                @relation("PtaMinutesPresidingOfficer")
+  takenPtaMinutes                PtaMinutes[]                @relation("PtaMinutesTaker")
+  createdPtaMinutes              PtaMinutes[]                @relation("PtaMinutesCreator")
+  approvedPtaMinutes             PtaMinutes[]                @relation("PtaMinutesApprover")
+  publishedPtaMinutes            PtaMinutes[]                @relation("PtaMinutesPublisher")
+  authoredPtaMinutesRevisions    PtaMinutesRevision[]        @relation("PtaMinutesRevisionAuthor")
+  responsiblePtaResolutions      PtaResolution[]             @relation("PtaResolutionOwner")
+  createdPtaResolutions          PtaResolution[]             @relation("PtaResolutionCreator")
+  assignedPtaActions             PtaFollowUpAction[]         @relation("PtaActionAssignee")
+  createdPtaActions              PtaFollowUpAction[]         @relation("PtaActionCreator")
+  completedPtaActions            PtaFollowUpAction[]         @relation("PtaActionCompleter")
+  repliedPtaFeedback             PtaParentFeedback[]         @relation("PtaFeedbackReplier")
+  uploadedPtaAttachments         PtaAttachment[]             @relation("PtaAttachmentUploader")
+  createdLockers                 StudentLocker[]             @relation("CreatedLockers")
+  assignedLockerRecords          LockerAssignment[]          @relation("LockerAssignedBy")
+  endedLockerRecords             LockerAssignment[]          @relation("LockerEndedBy")
+  conductedLockerInspections     LockerInspection[]          @relation("LockerInspector")
+  createdInventoryCategories     InventoryCategory[]         @relation("CreatedInventoryCategories")
+  createdInventoryItems          InventoryItem[]             @relation("CreatedInventoryItems")
+  issuedInventoryAllocations     StudentInventoryAllocation[] @relation("InventoryIssuedBy")
+  performedInventoryTransactions InventoryTransaction[]      @relation("InventoryPerformedBy")
+  reportedDamageMissing          DamagedMissingReport[]      @relation("InventoryDamageReportedBy")
+  resolvedDamageMissing          DamagedMissingReport[]      @relation("InventoryDamageResolvedBy")
+  uploadedInventoryAttachments   InventoryMediaAttachment[]  @relation("InventoryAttachmentUploader")
+  createdAuthorityStamps          AuthorityStamp[]           @relation("CreatedAuthorityStamps")
+  updatedAuthorityStamps          AuthorityStamp[]           @relation("UpdatedAuthorityStamps")
+  createdAuthorityStampVersions   AuthorityStampVersion[]    @relation("CreatedAuthorityStampVersions")
+  activatedAuthorityStampVersions AuthorityStampVersion[]    @relation("ActivatedAuthorityStampVersions")
+  authoritySignatoryProfile       AuthoritySignatory[]       @relation("SignatoryStaff")
+  assignedAuthoritySignatories    AuthoritySignatory[]       @relation("AssignedAuthoritySignatories")
+  revokedAuthoritySignatories     AuthoritySignatory[]       @relation("RevokedAuthoritySignatories")
+  createdAuthorityDocuments       AuthorityDocument[]        @relation("CreatedAuthorityDocuments")
+  generatedAuthorityDocVersions   AuthorityDocumentVersion[] @relation("GeneratedAuthorityDocVersions")
+  reviewedAuthorityDocVersions    AuthorityDocumentVersion[] @relation("ReviewedAuthorityDocVersions")
+  approvedAuthorityDocVersions    AuthorityDocumentVersion[] @relation("ApprovedAuthorityDocVersions")
+  stampedAuthorityDocVersions     AuthorityDocumentVersion[] @relation("StampedAuthorityDocVersions")
+  rejectedAuthorityDocVersions    AuthorityDocumentVersion[] @relation("RejectedAuthorityDocVersions")
+  revokedAuthorityDocVersions     AuthorityDocumentVersion[] @relation("RevokedAuthorityDocVersions")
+  authorityDocumentEvents         AuthorityDocumentEvent[]   @relation("AuthorityEventActor")
+}
+
+model Attendance {
+  id                String           @id @default(cuid())
+  studentId         String
+  student           Student          @relation(fields: [studentId], references: [id])
+  classArmSubjectId String?
+  classArmSubject   ClassArmSubject? @relation(fields: [classArmSubjectId], references: [id])
+  date              DateTime
+  status            String           // AttendanceStatus: PRESENT | ABSENT | LATE
+  recordedOffline   Boolean          @default(false) // true if entered before sync (FR9)
+
+  @@index([studentId, date])
+}
+
+model Result {
+  id                String          @id @default(cuid())
+  studentId         String
+  student           Student         @relation(fields: [studentId], references: [id])
+  classArmSubjectId String
+  classArmSubject   ClassArmSubject @relation(fields: [classArmSubjectId], references: [id])
+  termId            String
+  term              Term            @relation(fields: [termId], references: [id])
+  continuousScore   Float
+  examScore         Float
+  publishedAt       DateTime?       // null until admin publishes
+  snapshotJson      String?         // versioned snapshot at publish time (FR14)
+  teacherComment    String?
+
+  @@unique([studentId, classArmSubjectId, termId])
+}
+
+model FeeInvoice {
+  id         String    @id @default(cuid())
+  studentId  String
+  student    Student   @relation(fields: [studentId], references: [id])
+  termId     String
+  term       Term      @relation(fields: [termId], references: [id])
+  amountDue  Int       // amount in kobo/smallest currency unit
+  createdAt  DateTime  @default(now())
+  payments   Payment[]
+}
+
+model Payment {
+  id         String     @id @default(cuid())
+  invoiceId  String
+  invoice    FeeInvoice @relation(fields: [invoiceId], references: [id])
+  amountPaid Int        // amount in kobo
+  method     String     // e.g. "bank transfer", "cash"
+  reference  String?
+  recordedAt DateTime   @default(now())
+}
+
+model HostelHouse {
+  id       String @id @default(cuid())
+  schoolId String
+  school   School @relation(fields: [schoolId], references: [id])
+  name     String
+
+  staff          Staff[]
+  assignments    HostelAssignment[]
+  announcements  Announcement[]
+  studentLockers StudentLocker[]
+  inventoryItems InventoryItem[]
+}
+
+model HostelAssignment {
+  id        String      @id @default(cuid())
+  studentId String      @unique
+  student   Student     @relation(fields: [studentId], references: [id])
+  houseId   String
+  house     HostelHouse @relation(fields: [houseId], references: [id])
+  roomLabel String
+  bedLabel  String
+}
+
+model Exeat {
+  id               String    @id @default(cuid())
+  studentId        String
+  student          Student   @relation(fields: [studentId], references: [id])
+  requestedBy      String    // guardian name or relationship
+  approvingStaffId String    // required approving staff (FR23)
+  approvingStaff   Staff     @relation("ApprovingStaff", fields: [approvingStaffId], references: [id])
+  departedAt       DateTime
+  expectedReturnAt DateTime
+  returnedAt       DateTime?
+
+  gatePasses GatePass[]
+
+  @@index([studentId, expectedReturnAt])
+}
+
+model Announcement {
+  id            String       @id @default(cuid())
+  schoolId      String?
+  school        School?      @relation(fields: [schoolId], references: [id])
+  title         String
+  body          String
+  classArmId    String?      // null means not class-arm specific
+  classArm      ClassArm?    @relation(fields: [classArmId], references: [id])
+  hostelHouseId String?      // null means not hostel specific
+  hostelHouse   HostelHouse? @relation(fields: [hostelHouseId], references: [id])
+  authorName    String?
+  createdAt     DateTime     @default(now())
+
+  @@index([schoolId, createdAt])
+}
+
+model TeachingNote {
+  id                String          @id @default(cuid())
+  title             String
+  topic             String
+  content           String
+  termId            String
+  term              Term            @relation(fields: [termId], references: [id])
+  classArmSubjectId String
+  classArmSubject   ClassArmSubject @relation(fields: [classArmSubjectId], references: [id])
+  teacherId         String
+  teacher           Staff           @relation(fields: [teacherId], references: [id])
+  status            String          @default("PUBLISHED")
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  questions   ExamQuestion[]
+  assignments Assignment[]
+}
+
+model ExamQuestionBank {
+  id                String          @id @default(cuid())
+  title             String
+  description       String?
+  termId            String
+  term              Term            @relation(fields: [termId], references: [id])
+  classArmSubjectId String
+  classArmSubject   ClassArmSubject @relation(fields: [classArmSubjectId], references: [id])
+  createdById       String
+  createdBy         Staff           @relation(fields: [createdById], references: [id])
+  status            String          @default("DRAFT")
+  totalMarks          Int             @default(100)
+  durationMinutes     Int             @default(60)
+  authorityDocumentId String?
+  createdAt           DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  questions ExamQuestion[]
+  comments  QuestionBankComment[]
+}
+
+model ExamQuestion {
+  id             String           @id @default(cuid())
+  questionBankId String
+  questionBank   ExamQuestionBank @relation(fields: [questionBankId], references: [id], onDelete: Cascade)
+  lessonNoteId   String?
+  lessonNote     TeachingNote?    @relation(fields: [lessonNoteId], references: [id], onDelete: SetNull)
+  type           String           @default("MCQ")
+  questionText   String
+  optionsJson    String?
+  correctAnswer  String?
+  explanation    String?
+  marks          Float            @default(1.0)
+  order          Int              @default(0)
+  createdAt      DateTime         @default(now())
+}
+
+model QuestionBankComment {
+  id             String           @id @default(cuid())
+  questionBankId String
+  questionBank   ExamQuestionBank @relation(fields: [questionBankId], references: [id], onDelete: Cascade)
+  authorId       String
+  author         Staff            @relation(fields: [authorId], references: [id])
+  authorName     String           @default("Staff")
+  authorRole     String
+  message        String
+  createdAt      DateTime         @default(now())
+}
+
+model Assignment {
+  id                String          @id @default(cuid())
+  title             String
+  description       String
+  termId            String
+  term              Term            @relation(fields: [termId], references: [id])
+  classArmSubjectId String
+  classArmSubject   ClassArmSubject @relation(fields: [classArmSubjectId], references: [id])
+  lessonNoteId      String?
+  lessonNote        TeachingNote?   @relation(fields: [lessonNoteId], references: [id], onDelete: SetNull)
+  teacherId         String
+  teacher           Staff           @relation(fields: [teacherId], references: [id])
+  dueDate           DateTime
+  totalPoints       Int             @default(100)
+  createdAt         DateTime        @default(now())
+
+  submissions AssignmentSubmission[]
+}
+
+model AssignmentSubmission {
+  id             String     @id @default(cuid())
+  assignmentId   String
+  assignment     Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  studentId      String
+  student        Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  submissionText String
+  submittedAt    DateTime   @default(now())
+  grade          Float?
+  feedback       String?
+  gradedAt       DateTime?
+  gradedById     String?
+  gradedBy       Staff?     @relation("GradedByStaff", fields: [gradedById], references: [id])
+}
+
+model DirectMessage {
+  id            String   @id @default(cuid())
+  senderId      String
+  senderName    String
+  senderRole    String   // ADMIN | TEACHER | BOARDING_STAFF | PARENT
+  recipientId   String
+  recipientName String
+  recipientRole String
+  studentId     String?  // Ward context if applicable
+  subject       String?
+  body          String
+  read          Boolean  @default(false)
+  createdAt     DateTime @default(now())
+}
+
+model BehaviorLog {
+  id           String   @id @default(cuid())
+  studentId    String
+  student      Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  recordedById String
+  recordedBy   Staff    @relation(fields: [recordedById], references: [id])
+  type         String   // MERIT | DEMERIT | INCIDENT
+  category     String   // e.g. "Leadership", "Punctuality", "Academic Distinction", "Dress Code"
+  title        String
+  description  String
+  points       Int      @default(0)
+  createdAt    DateTime @default(now())
+}
+
+model TimetablePeriod {
+  id                String          @id @default(cuid())
+  classArmSubjectId String
+  classArmSubject   ClassArmSubject @relation(fields: [classArmSubjectId], references: [id], onDelete: Cascade)
+  dayOfWeek         String          // MONDAY | TUESDAY | WEDNESDAY | THURSDAY | FRIDAY
+  periodNumber      Int             // 1 to 8
+  startTime         String          // e.g. "08:00"
+  endTime           String          // e.g. "08:45"
+  room              String?
+}
+
+model MedicalReport {
+  id                     String           @id @default(cuid())
+  schoolId               String
+  school                 School           @relation(fields: [schoolId], references: [id])
+  studentId              String
+  student                Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  sessionId              String?
+  session                AcademicSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  termId                 String?
+  term                   Term?            @relation(fields: [termId], references: [id], onDelete: SetNull)
+  occurredAt             DateTime
+  polarity               String           @default("NEGATIVE") // NEGATIVE | POSITIVE
+  occurrenceType         String           // e.g. Illness, Injury, Allergy, Wellness Observation
+  title                  String
+  description            String
+  symptoms               String?
+  actionTaken            String
+  medicationAdministered String?
+  outcome                String
+  reporterName           String
+  reporterDesignation    String
+  internalNotes          String?          // Staff-only clinical/admin notes; never exposed to PARENT or TEACHER
+  status                 String           @default("PENDING_APPROVAL") // DRAFT | PENDING_APPROVAL | PUBLISHED
+  submittedById          String
+  submittedBy            Staff            @relation("SubmittedMedicalReports", fields: [submittedById], references: [id])
+  approvedById           String?
+  approvedBy             Staff?           @relation("ApprovedMedicalReports", fields: [approvedById], references: [id])
+  approvedAt             DateTime?
+  publishedAt            DateTime?
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  attachments MedicalReportAttachment[]
+  remarks     MedicalReportRemark[]
+
+  @@index([schoolId, studentId, occurredAt])
+  @@index([studentId, publishedAt])
+  @@index([schoolId, status])
+}
+
+model MedicalReportAttachment {
+  id           String        @id @default(cuid())
+  reportId     String
+  report       MedicalReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  uploadedById String
+  uploadedBy   Staff         @relation(fields: [uploadedById], references: [id])
+  storageKey   String
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  caption      String?
+  createdAt    DateTime      @default(now())
+
+  @@index([reportId])
+}
+
+model MedicalReportRemark {
+  id         String        @id @default(cuid())
+  reportId   String
+  report     MedicalReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  guardianId String?
+  guardian   Guardian?     @relation(fields: [guardianId], references: [id], onDelete: SetNull)
+  staffId    String?
+  staff      Staff?        @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  authorName String
+  authorRole String        // PARENT | ADMIN | MEDICAL_STAFF
+  body       String
+  createdAt  DateTime      @default(now())
+
+  @@index([reportId, createdAt])
+}
+
+model ConductReport {
+  id                     String          @id @default(cuid())
+  schoolId               String
+  school                 School          @relation(fields: [schoolId], references: [id])
+  studentId              String
+  student                Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  sessionId              String
+  session                AcademicSession @relation(fields: [sessionId], references: [id])
+  termId                 String?
+  term                   Term?           @relation(fields: [termId], references: [id], onDelete: SetNull)
+  reportDate             DateTime        @default(now())
+  reportingPeriod        String          // e.g. "Week 6", "First Term", "2025/2026 Academic Session"
+  reportScope            String          @default("CONTINUOUS") // CONTINUOUS | TERM | SESSION_CONSOLIDATED
+  generalConduct         String
+  classroomBehaviour     String
+  peerRelationships      String
+  staffRelationships     String
+  disciplineAndRules     String
+  schoolParticipation    String
+  positiveObservations   String
+  areasForImprovement    String?
+  teacherRecommendations String?
+  endOfSessionRemarks    String?
+  internalNotes          String?         // Staff-only notes; never exposed to PARENT
+  status                 String          @default("DRAFT") // DRAFT | PUBLISHED
+  authorId               String
+  author                 Staff           @relation("AuthoredConductReports", fields: [authorId], references: [id])
+  approvedById           String?
+  approvedBy             Staff?          @relation("ApprovedConductReports", fields: [approvedById], references: [id])
+  publishedAt            DateTime?
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+
+  remarks ConductReportRemark[]
+
+  @@index([schoolId, studentId, sessionId])
+  @@index([studentId, termId, publishedAt])
+}
+
+model ConductReportRemark {
+  id         String        @id @default(cuid())
+  reportId   String
+  report     ConductReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  guardianId String?
+  guardian   Guardian?     @relation(fields: [guardianId], references: [id], onDelete: SetNull)
+  staffId    String?
+  staff      Staff?        @relation(fields: [staffId], references: [id], onDelete: SetNull)
+  authorName String
+  authorRole String        // PARENT | ADMIN | TEACHER
+  body       String
+  createdAt  DateTime      @default(now())
+
+  @@index([reportId, createdAt])
+}
+
+model ParentInvite {
+  id                   String    @id @default(cuid())
+  schoolId             String
+  school               School    @relation(fields: [schoolId], references: [id])
+  studentId            String
+  student              Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  codeHash             String    @unique
+  codeHint             String    // Masked hint for Admin display, e.g. VW-••••-9K2M
+  createdById          String
+  createdBy            Staff     @relation("CreatedParentInvites", fields: [createdById], references: [id])
+  expiresAt            DateTime
+  redeemedAt           DateTime?
+  redeemedByGuardianId String?
+  redeemedByGuardian   Guardian? @relation(fields: [redeemedByGuardianId], references: [id], onDelete: SetNull)
+  revokedAt            DateTime?
+  createdAt            DateTime  @default(now())
+
+  @@index([schoolId, studentId])
+  @@index([expiresAt])
+}
+
+model ParentRegistrationRequest {
+  id                   String    @id @default(cuid())
+  schoolId             String
+  school               School    @relation(fields: [schoolId], references: [id])
+  studentId            String?
+  student              Student?  @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  submittedRegNumber   String
+  submittedStudentName String
+  guardianName         String
+  guardianEmail        String
+  guardianPhone        String
+  relationship         String    @default("Parent")
+  passwordHash         String
+  existingGuardianId   String?
+  existingGuardian     Guardian? @relation(fields: [existingGuardianId], references: [id], onDelete: SetNull)
+  status               String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  reviewedById         String?
+  reviewedBy           Staff?    @relation("ReviewedParentRequests", fields: [reviewedById], references: [id])
+  reviewedAt           DateTime?
+  rejectionReason      String?
+  createdAt            DateTime  @default(now())
+
+  @@index([schoolId, status, createdAt])
+  @@index([guardianEmail, status])
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  schoolId    String
+  school      School   @relation(fields: [schoolId], references: [id])
+  name        String
+  code        String?
+  category    String   @default("ACADEMIC") // ACADEMIC | NON_TEACHING | ADMINISTRATION
+  headStaffId String?
+  headStaff   Staff?   @relation("DepartmentHead", fields: [headStaffId], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+
+  classArms          ClassArm[]
+  subjects           Subject[]
+  staff              Staff[]             @relation("StaffDepartment")
+  ptaResolutions     PtaResolution[]     @relation("PtaResolutionDepartment")
+  ptaFollowUpActions PtaFollowUpAction[] @relation("PtaActionDepartment")
+
+  @@unique([schoolId, name])
+  @@index([schoolId, category])
+}
+
+model SchoolModuleAccess {
+  id           String   @id @default(cuid())
+  schoolId     String
+  school       School   @relation(fields: [schoolId], references: [id])
+  moduleKey    String
+  label        String
+  enabled      Boolean  @default(true)
+  allowedRoles String   @default("[]")
+  updatedById  String?
+  updatedBy    Staff?   @relation("ModuleConfigUpdater", fields: [updatedById], references: [id], onDelete: SetNull)
+  updatedAt    DateTime @updatedAt
+
+  @@unique([schoolId, moduleKey])
+  @@index([schoolId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  schoolId   String
+  school     School   @relation(fields: [schoolId], references: [id])
+  actorId    String?
+  actorName  String
+  actorRole  String
+  action     String
+  targetType String?
+  targetId   String?
+  summary    String
+  metadata   String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([schoolId, createdAt])
+  @@index([schoolId, action, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model IdCardTemplate {
+  id               String   @id @default(cuid())
+  schoolId         String
+  school           School   @relation(fields: [schoolId], references: [id])
+  holderType       String   // STUDENT | STAFF
+  name             String
+  isDefault        Boolean  @default(true)
+  schoolName       String
+  subtitle         String?
+  primaryColor     String   @default("#0d3091")
+  accentColor      String   @default("#d97706")
+  backgroundColor  String   @default("#ffffff")
+  textColor        String   @default("#0f172a")
+  fontFamily       String   @default("SANS") // SANS | SERIF | MONO
+  photoPlacement   String   @default("LEFT") // LEFT | RIGHT | TOP
+  qrPlacement      String   @default("BACK_RIGHT") // BACK_RIGHT | BACK_CENTER | FRONT_BOTTOM
+  fieldsConfigJson String   @default("{}")
+  backHeader         String   @default("OFFICIAL VERIFICATION")
+  backFooterNote     String   @default("Property of the school. Present for official campus verification.")
+  showAuthoritySeal  Boolean  @default(true)
+  authorityStampId   String?
+  sealPlacement      String   @default("BACK_RIGHT")
+  updatedById        String?
+  updatedBy        Staff?   @relation("UpdatedIdCardTemplates", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  idCards IdCard[]
+
+  @@index([schoolId, holderType, isDefault])
+}
+
+model IdCardGenerationBatch {
+  id                String   @id @default(cuid())
+  schoolId          String
+  school            School   @relation(fields: [schoolId], references: [id])
+  holderType        String   // STUDENT | STAFF
+  sessionId         String?
+  filterSummary     String?
+  totalSelected     Int      @default(0)
+  generatedCount    Int      @default(0)
+  skippedCount      Int      @default(0)
+  missingPhotoCount Int      @default(0)
+  missingInfoCount  Int      @default(0)
+  errorCount        Int      @default(0)
+  reportJson        String   @default("[]")
+  createdById       String
+  createdBy         Staff    @relation("CreatedIdCardBatches", fields: [createdById], references: [id])
+  createdAt         DateTime @default(now())
+
+  idCards IdCard[]
+
+  @@index([schoolId, createdAt])
+}
+
+model IdCard {
+  id                 String                 @id @default(cuid())
+  schoolId           String
+  school             School                 @relation(fields: [schoolId], references: [id])
+  holderType         String                 // STUDENT | STAFF
+  studentId          String?
+  student            Student?               @relation("StudentIdCards", fields: [studentId], references: [id], onDelete: Cascade)
+  staffId            String?
+  staff              Staff?                 @relation("StaffIdCards", fields: [staffId], references: [id], onDelete: Cascade)
+  sessionId          String?
+  session            AcademicSession?       @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  templateId         String?
+  template           IdCardTemplate?        @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  batchId            String?
+  batch              IdCardGenerationBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  replacedFromCardId String?
+  replacedFromCard   IdCard?                @relation("IdCardVersionChain", fields: [replacedFromCardId], references: [id], onDelete: SetNull)
+  replacementCards   IdCard[]               @relation("IdCardVersionChain")
+  cardNumber         String                 @unique
+  tokenHash          String                 @unique
+  tokenCiphertext    String
+  status             String                 @default("ACTIVE") // DRAFT | GENERATED | ACTIVE | EXPIRED | SUSPENDED | REVOKED | REPLACED
+  issuedAt           DateTime               @default(now())
+  expiresAt          DateTime
+  suspendedAt        DateTime?
+  suspendedReason    String?
+  suspendedById      String?
+  suspendedBy        Staff?                 @relation("SuspendedIdCards", fields: [suspendedById], references: [id])
+  revokedAt          DateTime?
+  revokedReason      String?
+  issuedById         String
+  issuedBy           Staff                  @relation("IssuedIdCards", fields: [issuedById], references: [id])
+  revokedById        String?
+  revokedBy          Staff?                 @relation("RevokedIdCards", fields: [revokedById], references: [id])
+  photoStorageKey    String?
+  photoMimeType      String?
+  verificationCount          Int                    @default(0)
+  lastVerifiedAt             DateTime?
+  authorityStampSnapshotJson String?
+  createdAt                  DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+
+  events IdCardEvent[]
+
+  @@index([schoolId, holderType, status])
+  @@index([studentId, status])
+  @@index([staffId, status])
+  @@index([sessionId])
+}
+
+model IdCardEvent {
+  id           String   @id @default(cuid())
+  schoolId     String
+  school       School   @relation(fields: [schoolId], references: [id])
+  cardId       String
+  card         IdCard   @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  eventType    String   // CREATED_DRAFT | GENERATED | ACTIVATED | SUSPENDED | REACTIVATED | REVOKED | REPLACED | RENEWED | EXPIRED | REPRINTED | PHOTO_UPDATED
+  reason       String?
+  actorId      String?
+  actorName    String
+  metadataJson String?
+  createdAt    DateTime @default(now())
+
+  @@index([schoolId, createdAt])
+  @@index([cardId, createdAt])
+}
+
+model GatePass {
+  id                    String           @id @default(cuid())
+  schoolId              String
+  school                School           @relation(fields: [schoolId], references: [id])
+  studentId             String
+  student               Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  sessionId             String?
+  session               AcademicSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  exeatId               String?
+  exeat                 Exeat?           @relation(fields: [exeatId], references: [id], onDelete: SetNull)
+  passNumber            String           @unique
+  tokenHash             String?          @unique
+  tokenCiphertext       String?
+  category              String           @default("EARLY_DISMISSAL")
+  reason                String
+  additionalDetails     String?
+  destination           String?
+  expectsReturn         Boolean          @default(true)
+  validFrom             DateTime         @default(now())
+  validUntil            DateTime
+  expectedReturnAt      DateTime?
+  status                String           @default("PENDING_SCHOOL_APPROVAL") // DRAFT | PENDING_PARENT_AUTHORIZATION | PENDING_SCHOOL_APPROVAL | APPROVED | REJECTED | EXPIRED | USED_FOR_DEPARTURE | RETURNED | CANCELLED | REVOKED
+  requestedByRole       String
+  requestedByStaffId    String?
+  requestedByStaff      Staff?           @relation("GatePassRequestedStaff", fields: [requestedByStaffId], references: [id], onDelete: SetNull)
+  requestedByGuardianId String?
+  requestedByGuardian   Guardian?        @relation("GatePassRequestedGuardian", fields: [requestedByGuardianId], references: [id], onDelete: SetNull)
+  requiresGuardianAuth  Boolean          @default(true)
+  guardianAuthorized    Boolean          @default(false)
+  guardianAuthorizedAt  DateTime?
+  guardianDeclined      Boolean          @default(false)
+  guardianDeclinedAt    DateTime?
+  authorizingGuardianId String?
+  authorizingGuardian   Guardian?        @relation("GatePassAuthorizedGuardian", fields: [authorizingGuardianId], references: [id], onDelete: SetNull)
+  guardianAuthNote      String?
+  guardianConsentWaived Boolean          @default(false)
+  consentWaiverReason   String?
+  consentWaivedById     String?
+  consentWaivedBy       Staff?           @relation("GatePassConsentWaivedBy", fields: [consentWaivedById], references: [id], onDelete: SetNull)
+  consentWaivedAt       DateTime?
+  pickupPersonName      String?
+  pickupPersonPhone     String?
+  infoRequestedNote     String?
+  infoRequestedAt       DateTime?
+  approvedById          String?
+  approvedBy            Staff?           @relation("GatePassApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedAt            DateTime?
+  decisionComment       String?
+  rejectedById          String?
+  rejectedBy            Staff?           @relation("GatePassRejectedBy", fields: [rejectedById], references: [id], onDelete: SetNull)
+  rejectedAt            DateTime?
+  rejectionReason       String?
+  revokedById           String?
+  revokedBy             Staff?           @relation("GatePassRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+  revokedAt             DateTime?
+  revocationReason      String?
+  internalSecurityNotes String?
+  followUpNotes         String?
+  followUpUpdatedAt     DateTime?
+  departedAt            DateTime?
+  checkedOutById        String?
+  checkedOutBy          Staff?           @relation("GatePassCheckedOutBy", fields: [checkedOutById], references: [id], onDelete: SetNull)
+  returnedAt            DateTime?
+  checkedInById         String?
+  checkedInBy           Staff?           @relation("GatePassCheckedInBy", fields: [checkedInById], references: [id], onDelete: SetNull)
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  movementLogs  GateMovementLog[]
+  events        GatePassEvent[]
+  notifications GatePassNotification[]
+
+  @@index([schoolId, status, validUntil])
+  @@index([studentId, status])
+  @@index([schoolId, expectedReturnAt])
+  @@index([sessionId])
+}
+
+model GateMovementLog {
+  id                 String    @id @default(cuid())
+  schoolId           String
+  school             School    @relation(fields: [schoolId], references: [id])
+  gatePassId         String
+  gatePass           GatePass  @relation(fields: [gatePassId], references: [id], onDelete: Cascade)
+  studentId          String
+  student            Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  direction          String    // OUT | IN
+  checkpoint         String    @default("Main Gate")
+  verificationMethod String    @default("QR_SCAN") // QR_SCAN | PASS_NUMBER
+  notes              String?
+  correctionNote     String?
+  correctedByName    String?
+  correctedAt        DateTime?
+  recordedById       String
+  recordedBy         Staff     @relation("GateMovementRecordedBy", fields: [recordedById], references: [id])
+  recordedAt         DateTime  @default(now())
+
+  @@index([schoolId, recordedAt])
+  @@index([studentId, recordedAt])
+  @@index([gatePassId])
+}
+
+model GatePassEvent {
+  id         String   @id @default(cuid())
+  schoolId   String
+  school     School   @relation(fields: [schoolId], references: [id])
+  gatePassId String
+  gatePass   GatePass @relation(fields: [gatePassId], references: [id], onDelete: Cascade)
+  eventType  String
+  fromStatus String?
+  toStatus   String
+  reason     String?
+  actorId    String?
+  actorName  String
+  actorRole  String
+  createdAt  DateTime @default(now())
+
+  @@index([schoolId, createdAt])
+  @@index([gatePassId, createdAt])
+}
+
+model GatePassNotification {
+  id              String   @id @default(cuid())
+  schoolId        String
+  school          School   @relation(fields: [schoolId], references: [id])
+  gatePassId      String
+  gatePass        GatePass @relation(fields: [gatePassId], references: [id], onDelete: Cascade)
+  eventKey        String
+  recipientId     String
+  recipientRole   String
+  recipientName   String
+  channel         String   @default("IN_APP_DIRECT_MESSAGE")
+  status          String   @default("SENT") // SENT | SKIPPED_NO_ACCOUNT
+  directMessageId String?
+  sentAt          DateTime @default(now())
+
+  @@unique([gatePassId, eventKey, recipientId])
+  @@index([schoolId, sentAt])
+}
+
+model BirthdayMessageTemplate {
+  id          String   @id @default(cuid())
+  schoolId    String
+  school      School   @relation(fields: [schoolId], references: [id])
+  name        String
+  category    String   // STUDENT | TEACHER | NON_TEACHING | SCHOOL_ANNOUNCEMENT
+  subject     String
+  body        String
+  isDefault   Boolean  @default(false)
+  isSystem    Boolean  @default(false)
+  active      Boolean  @default(true)
+  createdById String?
+  createdBy   Staff?   @relation("CreatedBirthdayTemplates", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  notifications BirthdayNotification[]
+
+  @@index([schoolId, category, active])
+}
+
+model BirthdayCardTemplate {
+  id               String   @id @default(cuid())
+  schoolId         String
+  school           School   @relation(fields: [schoolId], references: [id])
+  name             String
+  audience         String   // STUDENT | STAFF
+  themeKey         String   @default("VANGUARD_ROYAL")
+  primaryColor     String   @default("#0d3091")
+  accentColor      String   @default("#d97706")
+  backgroundColor  String   @default("#ffffff")
+  textColor        String   @default("#0f172a")
+  fontFamily       String   @default("SERIF") // SERIF | SANS | DISPLAY
+  photoPlacement   String   @default("TOP_CENTER") // TOP_CENTER | LEFT_FRAME | CIRCLE_CENTER
+  mottoOrBadge     String?
+  defaultSignatory String   @default("Office of the Principal")
+  showSchoolSeal   Boolean  @default(true)
+  authorityStampId String?
+  sealPlacement    String   @default("BOTTOM_RIGHT")
+  isDefault        Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  cards BirthdayCard[]
+
+  @@index([schoolId, audience, isDefault])
+}
+
+model BirthdayCard {
+  id                  String                @id @default(cuid())
+  schoolId            String
+  school              School                @relation(fields: [schoolId], references: [id])
+  personType          String                // STUDENT | STAFF
+  studentId           String?
+  student             Student?              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  staffId             String?
+  staff               Staff?                @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  celebrationYear     Int
+  cardTemplateId      String?
+  cardTemplate        BirthdayCardTemplate? @relation(fields: [cardTemplateId], references: [id], onDelete: SetNull)
+  templateName        String
+  recipientDisplayName String
+  headline            String
+  messageText         String
+  signatoryName       String?
+  signatoryTitle      String?
+  designJson          String                @default("{}")
+  photoStorageKey     String?
+  photoMimeType       String?
+  cardAssetStorageKey String?
+  cardAssetMimeType          String?
+  authorityStampSnapshotJson String?
+  status                     String                @default("GENERATED") // DRAFT | GENERATED | PRINTED
+  createdById         String?
+  createdBy           Staff?                @relation("CreatedBirthdayCards", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+
+  notifications BirthdayNotification[]
+
+  @@index([schoolId, celebrationYear, personType])
+  @@index([studentId])
+  @@index([staffId])
+}
+
+model BirthdayNotification {
+  id                   String                   @id @default(cuid())
+  schoolId             String
+  school               School                   @relation(fields: [schoolId], references: [id])
+  personType           String                   // STUDENT | STAFF
+  studentId            String?
+  student              Student?                 @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  staffId              String?
+  staff                Staff?                   @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  guardianId           String?
+  guardian             Guardian?                @relation(fields: [guardianId], references: [id], onDelete: SetNull)
+  celebrationYear      Int
+  reminderType         String                   @default("DAY_OF") // DAY_OF | UPCOMING_REMINDER | MANUAL
+  offsetDays           Int                      @default(0)
+  recipientCategory    String                   // STUDENT_GUARDIAN | TEACHING_STAFF | NON_TEACHING_STAFF | SCHOOL_ADMIN | ANNOUNCEMENT
+  recipientLabel       String
+  recipientContactMask String?
+  templateId           String?
+  template             BirthdayMessageTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  templateName         String?
+  cardId               String?
+  card                 BirthdayCard?            @relation(fields: [cardId], references: [id], onDelete: SetNull)
+  channel              String                   @default("IN_APP") // IN_APP | ANNOUNCEMENT | EMAIL | SMS | WHATSAPP
+  subject              String
+  messageBody          String
+  approvalStatus       String                   @default("PENDING_APPROVAL") // PENDING_APPROVAL | APPROVED | REJECTED
+  deliveryStatus       String                   @default("SCHEDULED") // DRAFT | SCHEDULED | SENT | DELIVERED | FAILED | SKIPPED
+  scheduledFor         DateTime                 @default(now())
+  sentAt               DateTime?
+  failureReason        String?
+  retryCount           Int                      @default(0)
+  dedupeKey            String                   @unique
+  directMessageId      String?
+  announcementId       String?
+  createdById          String?
+  createdBy            Staff?                   @relation("CreatedBirthdayNotifications", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedById         String?
+  approvedBy           Staff?                   @relation("ApprovedBirthdayNotifications", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedAt           DateTime?
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+
+  @@index([schoolId, deliveryStatus, scheduledFor])
+  @@index([schoolId, approvalStatus])
+  @@index([studentId, celebrationYear])
+  @@index([staffId, celebrationYear])
+}
+
+model BirthdayAnnouncement {
+  id                   String    @id @default(cuid())
+  schoolId             String
+  school               School    @relation(fields: [schoolId], references: [id])
+  announcementType     String    // TODAY | WEEKLY | STAFF | STUDENT
+  audienceScope        String    @default("ALL") // ALL | STAFF_ONLY | CLASS_ARM
+  classArmId           String?
+  title                String
+  body                 String
+  celebrationDateKey   String
+  showOnAdminDashboard Boolean   @default(true)
+  showOnStaffDashboard Boolean   @default(true)
+  showOnParentDashboard Boolean  @default(false)
+  showOnNoticeboard    Boolean   @default(false)
+  status               String    @default("DRAFT") // DRAFT | APPROVED | PUBLISHED | ARCHIVED
+  linkedAnnouncementId String?
+  createdById          String?
+  createdBy            Staff?    @relation("CreatedBirthdayAnnouncements", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedById         String?
+  approvedBy           Staff?    @relation("ApprovedBirthdayAnnouncements", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedAt           DateTime?
+  publishedAt          DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  @@index([schoolId, status, celebrationDateKey])
+}
+
+model BirthdayJobRun {
+  id                   String    @id @default(cuid())
+  schoolId             String
+  school               School    @relation(fields: [schoolId], references: [id])
+  runDateKey           String
+  triggerSource        String    // CRON | STARTUP_CATCHUP | MANUAL
+  cronLockKey          String?   @unique
+  status               String    @default("RUNNING") // RUNNING | COMPLETED | FAILED
+  studentsDetected     Int       @default(0)
+  staffDetected        Int       @default(0)
+  missingDobCount      Int       @default(0)
+  remindersPrepared    Int       @default(0)
+  notificationsSent    Int       @default(0)
+  notificationsFailed  Int       @default(0)
+  notificationsSkipped Int       @default(0)
+  errorMessage         String?
+  triggeredById        String?
+  triggeredBy          Staff?    @relation("TriggeredBirthdayJobs", fields: [triggeredById], references: [id], onDelete: SetNull)
+  startedAt            DateTime  @default(now())
+  finishedAt           DateTime?
+
+  @@index([schoolId, startedAt])
+}
+
+model PtaMeeting {
+  id                     String           @id @default(cuid())
+  schoolId               String
+  school                 School           @relation(fields: [schoolId], references: [id])
+  meetingCode            String           @unique
+  title                  String
+  description            String?
+  category               String           @default("GENERAL_PTA") // GENERAL_PTA | CLASS_SPECIFIC | EMERGENCY | ACADEMIC_PROGRESS | SPECIAL | OTHER
+  format                 String           @default("IN_PERSON") // IN_PERSON | VIRTUAL | HYBRID
+  venue                  String
+  virtualMeetingLink     String?
+  additionalInstructions String?
+  sessionId              String?
+  session                AcademicSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  termId                 String?
+  term                   Term?            @relation(fields: [termId], references: [id], onDelete: SetNull)
+  targetClassArmId       String?
+  targetClassArm         ClassArm?        @relation(fields: [targetClassArmId], references: [id], onDelete: SetNull)
+  audienceType           String           @default("ALL_PARENTS") // ALL_PARENTS | SELECTED_CLASSES | SELECTED_STUDENTS | SELECTED_GUARDIANS
+  scheduledDate          DateTime
+  startTime              String           @default("10:00")
+  endTime                String           @default("12:00")
+  status                 String           @default("DRAFT") // DRAFT | SCHEDULED | PUBLISHED | RESCHEDULED | IN_PROGRESS | COMPLETED | CANCELLED
+  organizerId            String?
+  organizer              Staff?           @relation("PtaMeetingOrganizer", fields: [organizerId], references: [id], onDelete: SetNull)
+  organizerName          String
+  publishedAt            DateTime?
+  publishedVersion       Int              @default(0)
+  rescheduledFrom        DateTime?
+  cancelledAt            DateTime?
+  cancelReason           String?
+  createdById            String?
+  createdBy              Staff?           @relation("PtaMeetingCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  revisions       PtaMeetingRevision[]
+  invitations     PtaInvitation[]
+  agendaItems     PtaAgendaItem[]
+  attendances     PtaAttendance[]
+  minutes         PtaMinutes?
+  resolutions     PtaResolution[]
+  followUpActions PtaFollowUpAction[]
+  feedbacks       PtaParentFeedback[]
+  attachments     PtaAttachment[]
+
+  @@index([schoolId, scheduledDate])
+  @@index([schoolId, status, scheduledDate])
+  @@index([sessionId, termId])
+}
+
+model PtaMeetingRevision {
+  id                   String     @id @default(cuid())
+  schoolId             String
+  school               School     @relation(fields: [schoolId], references: [id])
+  meetingId            String
+  meeting              PtaMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  versionNumber        Int
+  changeType           String     // CREATED | EDITED | RESCHEDULED | CANCELLED | PUBLISHED | AGENDA_PUBLISHED
+  changeSummary        String
+  previousSnapshotJson String     @default("{}")
+  newSnapshotJson      String     @default("{}")
+  changedById          String?
+  changedBy            Staff?     @relation("PtaMeetingRevisionAuthor", fields: [changedById], references: [id], onDelete: SetNull)
+  changedByName        String
+  createdAt            DateTime   @default(now())
+
+  @@index([meetingId, createdAt])
+}
+
+model PtaInvitation {
+  id                    String     @id @default(cuid())
+  schoolId              String
+  school                School     @relation(fields: [schoolId], references: [id])
+  meetingId             String
+  meeting               PtaMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  guardianId            String
+  guardian              Guardian   @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+  studentId             String?
+  student               Student?   @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  classArmLabel         String?
+  invitedAt             DateTime   @default(now())
+  channel               String     @default("IN_APP") // IN_APP | EMAIL | SMS | WHATSAPP
+  deliveryStatus        String     @default("PENDING") // PENDING | SENT | DELIVERED | FAILED | SKIPPED
+  deliveryFailureReason String?
+  deliveredAt           DateTime?
+  directMessageId       String?
+  rsvpStatus            String     @default("INVITED") // INVITED | DELIVERED | ATTENDING | NOT_ATTENDING | NO_RESPONSE | CANCELLED
+  proxyAttendeeName     String?
+  proxyRelationship     String?
+  rsvpNote              String?
+  rsvpRespondedAt       DateTime?
+  rsvpUpdatedByStaffId  String?
+  rsvpUpdatedByStaff    Staff?     @relation("PtaRsvpUpdater", fields: [rsvpUpdatedByStaffId], references: [id], onDelete: SetNull)
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  @@unique([meetingId, guardianId])
+  @@index([guardianId, invitedAt])
+  @@index([meetingId, rsvpStatus])
+}
+
+model PtaAgendaItem {
+  id               String     @id @default(cuid())
+  schoolId         String
+  school           School     @relation(fields: [schoolId], references: [id])
+  meetingId        String
+  meeting          PtaMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  sortOrder        Int        @default(0)
+  title            String
+  description      String?
+  presenterStaffId String?
+  presenterStaff   Staff?     @relation("PtaAgendaPresenter", fields: [presenterStaffId], references: [id], onDelete: SetNull)
+  presenterName    String?
+  durationMinutes  Int?
+  status           String     @default("PENDING") // PENDING | DISCUSSED | COMPLETED | DEFERRED
+  publishedVersion Int?
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  attachments PtaAttachment[]
+
+  @@index([meetingId, sortOrder])
+}
+
+model PtaAttendance {
+  id                    String     @id @default(cuid())
+  schoolId              String
+  school                School     @relation(fields: [schoolId], references: [id])
+  meetingId             String
+  meeting               PtaMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  attendeeCategory      String     // PARENT | GUARDIAN | STAFF | ORGANIZER | REPRESENTATIVE
+  guardianId            String?
+  guardian              Guardian?  @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+  staffId               String?
+  staff                 Staff?     @relation("PtaAttendeeStaff", fields: [staffId], references: [id], onDelete: Cascade)
+  studentId             String?
+  student               Student?   @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  attendeeName          String
+  classArmLabel         String?
+  status                String     @default("PRESENT") // PRESENT | LATE | ABSENT | EXCUSED
+  checkInTime           DateTime?
+  checkOutTime          DateTime?
+  recordedById          String?
+  recordedBy            Staff?     @relation("PtaAttendanceRecorder", fields: [recordedById], references: [id], onDelete: SetNull)
+  recordedByName        String
+  remarks               String?
+  correctionHistoryJson String     @default("[]")
+  createdAt             DateTime   @default(now())
+  updatedAt             DateTime   @updatedAt
+
+  @@unique([meetingId, guardianId])
+  @@unique([meetingId, staffId])
+  @@index([meetingId, attendeeCategory])
+}
+
+model PtaMinutes {
+  id                   String     @id @default(cuid())
+  schoolId             String
+  school               School     @relation(fields: [schoolId], references: [id])
+  meetingId            String     @unique
+  meeting              PtaMeeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  presidingOfficerId   String?
+  presidingOfficer     Staff?     @relation("PtaMinutesPresidingOfficer", fields: [presidingOfficerId], references: [id], onDelete: SetNull)
+  presidingOfficerName String?
+  minuteTakerId        String?
+  minuteTaker          Staff?     @relation("PtaMinutesTaker", fields: [minuteTakerId], references: [id], onDelete: SetNull)
+  minuteTakerName      String?
+  attendeesSummary     String?
+  openingRemarks       String?
+  agendaDiscussions    String?
+  keyObservations      String?
+  parentContributions  String?
+  decisionsSummary     String?
+  resolutionsSummary   String?
+  closingRemarks       String?
+  nextMeetingDate      DateTime?
+  status               String     @default("DRAFT") // DRAFT | UNDER_REVIEW | APPROVED | PUBLISHED
+  version              Int        @default(1)
+  submittedAt          DateTime?
+  approvedById         String?
+  approvedBy           Staff?     @relation("PtaMinutesApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedByName       String?
+  approvedAt           DateTime?
+  publishedById        String?
+  publishedBy          Staff?     @relation("PtaMinutesPublisher", fields: [publishedById], references: [id], onDelete: SetNull)
+  publishedAt          DateTime?
+  createdById          String?
+  createdBy            Staff?     @relation("PtaMinutesCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+
+  revisions   PtaMinutesRevision[]
+  attachments PtaAttachment[]
+}
+
+model PtaMinutesRevision {
+  id              String     @id @default(cuid())
+  schoolId        String
+  school          School     @relation(fields: [schoolId], references: [id])
+  minutesId       String
+  minutes         PtaMinutes @relation(fields: [minutesId], references: [id], onDelete: Cascade)
+  version         Int
+  revisionType    String     // DRAFT_SAVE | SUBMITTED | APPROVED | PUBLISHED | AMENDMENT
+  amendmentReason String?
+  snapshotJson    String
+  authorId        String?
+  author          Staff?     @relation("PtaMinutesRevisionAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  authorName      String
+  createdAt       DateTime   @default(now())
+
+  @@index([minutesId, createdAt])
+}
+
+model PtaResolution {
+  id                      String      @id @default(cuid())
+  schoolId                String
+  school                  School      @relation(fields: [schoolId], references: [id])
+  meetingId               String
+  meeting                 PtaMeeting  @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  referenceCode           String      @unique
+  title                   String
+  description             String
+  decisionDate            DateTime    @default(now())
+  responsibleStaffId      String?
+  responsibleStaff        Staff?      @relation("PtaResolutionOwner", fields: [responsibleStaffId], references: [id], onDelete: SetNull)
+  responsibleName         String?
+  responsibleDepartmentId String?
+  responsibleDepartment   Department? @relation("PtaResolutionDepartment", fields: [responsibleDepartmentId], references: [id], onDelete: SetNull)
+  targetCompletionDate    DateTime?
+  status                  String      @default("PROPOSED") // PROPOSED | APPROVED | REJECTED | IN_PROGRESS | COMPLETED | DEFERRED | CANCELLED
+  supportingNotes         String?
+  visibleToParents        Boolean     @default(true)
+  createdById             String?
+  createdBy               Staff?      @relation("PtaResolutionCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt               DateTime    @default(now())
+  updatedAt               DateTime    @updatedAt
+
+  followUpActions PtaFollowUpAction[]
+  attachments     PtaAttachment[]
+
+  @@index([schoolId, status])
+  @@index([meetingId])
+}
+
+model PtaFollowUpAction {
+  id                   String         @id @default(cuid())
+  schoolId             String
+  school               School         @relation(fields: [schoolId], references: [id])
+  meetingId            String
+  meeting              PtaMeeting     @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  resolutionId         String?
+  resolution           PtaResolution? @relation(fields: [resolutionId], references: [id], onDelete: SetNull)
+  title                String
+  description          String?
+  assignedStaffId      String?
+  assignedStaff        Staff?         @relation("PtaActionAssignee", fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  assignedDepartmentId String?
+  assignedDepartment   Department?    @relation("PtaActionDepartment", fields: [assignedDepartmentId], references: [id], onDelete: SetNull)
+  assignedToName       String
+  dueDate              DateTime
+  priority             String         @default("MEDIUM") // LOW | MEDIUM | HIGH | URGENT
+  status               String         @default("PENDING") // PENDING | IN_PROGRESS | COMPLETED | OVERDUE | CANCELLED
+  progressNotes        String?
+  progressHistoryJson  String         @default("[]")
+  completedAt          DateTime?
+  completedById        String?
+  completedBy          Staff?         @relation("PtaActionCompleter", fields: [completedById], references: [id], onDelete: SetNull)
+  visibleToParents     Boolean        @default(false)
+  lastNotifiedAt       DateTime?
+  createdById          String?
+  createdBy            Staff?         @relation("PtaActionCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+
+  attachments PtaAttachment[]
+
+  @@index([schoolId, status, dueDate])
+  @@index([assignedStaffId, status])
+  @@index([assignedDepartmentId, status])
+}
+
+model PtaParentFeedback {
+  id               String      @id @default(cuid())
+  schoolId         String
+  school           School      @relation(fields: [schoolId], references: [id])
+  meetingId        String?
+  meeting          PtaMeeting? @relation(fields: [meetingId], references: [id], onDelete: SetNull)
+  guardianId       String
+  guardian         Guardian    @relation(fields: [guardianId], references: [id], onDelete: Cascade)
+  studentId        String?
+  student          Student?    @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  feedbackType     String      @default("PRE_MEETING_QUESTION") // PRE_MEETING_QUESTION | MEETING_FEEDBACK | ANNOUNCEMENT_RESPONSE
+  subject          String
+  message          String
+  adminReply       String?
+  repliedById      String?
+  repliedBy        Staff?      @relation("PtaFeedbackReplier", fields: [repliedById], references: [id], onDelete: SetNull)
+  repliedByName    String?
+  repliedAt        DateTime?
+  isApprovedPublic Boolean     @default(false)
+  status           String      @default("OPEN") // OPEN | REVIEWED | RESOLVED | ARCHIVED
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@index([schoolId, isApprovedPublic, createdAt])
+  @@index([guardianId, createdAt])
+}
+
+model PtaAttachment {
+  id               String             @id @default(cuid())
+  schoolId         String
+  school           School             @relation(fields: [schoolId], references: [id])
+  meetingId        String
+  meeting          PtaMeeting         @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  agendaItemId     String?
+  agendaItem       PtaAgendaItem?     @relation(fields: [agendaItemId], references: [id], onDelete: SetNull)
+  minutesId        String?
+  minutes          PtaMinutes?        @relation(fields: [minutesId], references: [id], onDelete: SetNull)
+  resolutionId     String?
+  resolution       PtaResolution?     @relation(fields: [resolutionId], references: [id], onDelete: SetNull)
+  actionId         String?
+  action           PtaFollowUpAction? @relation(fields: [actionId], references: [id], onDelete: SetNull)
+  scope            String             // INVITATION | AGENDA | MINUTES | RESOLUTION | ACTION
+  originalName     String
+  mimeType         String
+  sizeBytes        Int
+  storageKey       String
+  caption          String?
+  visibleToParents Boolean            @default(false)
+  uploadedById     String?
+  uploadedBy       Staff?             @relation("PtaAttachmentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  uploadedByName   String
+  createdAt        DateTime           @default(now())
+
+  @@index([meetingId, scope])
+}
+
+model StudentLocker {
+  id                String       @id @default(cuid())
+  schoolId          String
+  school            School       @relation(fields: [schoolId], references: [id])
+  lockerNumber      String
+  lockerName        String?
+  building          String
+  block             String?
+  floor             String?
+  roomOrLocation    String?
+  locationKey       String       // normalized lowercase school location key to block duplicates
+  hostelHouseId     String?
+  hostelHouse       HostelHouse? @relation(fields: [hostelHouseId], references: [id], onDelete: SetNull)
+  lockerType        String       @default("GENERAL") // DAY_LOCKER | BOARDING_LOCKER | LAB_LOCKER | SPORTS_LOCKER | GENERAL
+  physicalCondition String       @default("GOOD") // EXCELLENT | GOOD | FAIR | NEEDS_REPAIR | DAMAGED
+  status            String       @default("AVAILABLE") // AVAILABLE | ASSIGNED | MAINTENANCE | DAMAGED | DECOMMISSIONED
+  maintenanceNotes  String?
+  dateRegistered    DateTime     @default(now())
+  createdById       String?
+  createdBy         Staff?       @relation("CreatedLockers", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  assignments          LockerAssignment[]     @relation("AssignedLocker")
+  transferredToRecords LockerAssignment[]     @relation("TransferredToLocker")
+  inspections          LockerInspection[]
+  transactions         InventoryTransaction[]
+  damageReports        DamagedMissingReport[]
+
+  @@unique([schoolId, locationKey, lockerNumber])
+  @@index([schoolId, status])
+  @@index([schoolId, hostelHouseId])
+  @@index([schoolId, building])
+}
+
+model LockerAssignment {
+  id                    String           @id @default(cuid())
+  schoolId              String
+  school                School           @relation(fields: [schoolId], references: [id])
+  lockerId              String
+  locker                StudentLocker    @relation("AssignedLocker", fields: [lockerId], references: [id], onDelete: Cascade)
+  studentId             String
+  student               Student          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  classArmLabel         String
+  hostelHouseLabel      String?
+  sessionId             String?
+  session               AcademicSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  termId                String?
+  term                  Term?            @relation(fields: [termId], references: [id], onDelete: SetNull)
+  keyTag                String?
+  assignmentDate        DateTime         @default(now())
+  expectedEndDate       DateTime?
+  actualEndDate         DateTime?
+  status                String           @default("ACTIVE") // ACTIVE | TRANSFERRED | ENDED
+  assignmentReason      String?
+  endReason             String?
+  notes                 String?
+  assignedById          String?
+  assignedBy            Staff?           @relation("LockerAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
+  assignedByName        String
+  endedById             String?
+  endedBy               Staff?           @relation("LockerEndedBy", fields: [endedById], references: [id], onDelete: SetNull)
+  endedByName           String?
+  transferredToLockerId String?
+  transferredToLocker   StudentLocker?   @relation("TransferredToLocker", fields: [transferredToLockerId], references: [id], onDelete: SetNull)
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  inspections LockerInspection[]
+
+  @@index([schoolId, lockerId, status])
+  @@index([schoolId, studentId, status])
+  @@index([schoolId, status, assignmentDate])
+}
+
+model LockerInspection {
+  id                  String            @id @default(cuid())
+  schoolId            String
+  school              School            @relation(fields: [schoolId], references: [id])
+  lockerId            String
+  locker              StudentLocker     @relation(fields: [lockerId], references: [id], onDelete: Cascade)
+  studentId           String?
+  student             Student?          @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  assignmentId        String?
+  assignment          LockerAssignment? @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+  inspectionDate      DateTime          @default(now())
+  inspectorId         String?
+  inspector           Staff?            @relation("LockerInspector", fields: [inspectorId], references: [id], onDelete: SetNull)
+  inspectorName       String
+  conditionObserved   String            @default("GOOD") // EXCELLENT | GOOD | FAIR | NEEDS_REPAIR | DAMAGED
+  findings            String
+  maintenanceRequired Boolean           @default(false)
+  maintenanceDetails  String?
+  followUpAction      String?
+  policyAcknowledged  Boolean           @default(true)
+  status              String            @default("COMPLETED") // COMPLETED | ACTION_REQUIRED | RESOLVED
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  attachments InventoryMediaAttachment[]
+
+  @@index([schoolId, lockerId, inspectionDate])
+  @@index([schoolId, status])
+}
+
+model InventoryCategory {
+  id                  String   @id @default(cuid())
+  schoolId            String
+  school              School   @relation(fields: [schoolId], references: [id])
+  name                String
+  code                String?
+  description         String?
+  defaultTrackingMode String   @default("CONSUMABLE") // SERIALIZED_ASSET | CONSUMABLE
+  active              Boolean  @default(true)
+  createdById         String?
+  createdBy           Staff?   @relation("CreatedInventoryCategories", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  items       InventoryItem[]
+  allocations StudentInventoryAllocation[]
+
+  @@unique([schoolId, name])
+  @@index([schoolId, active])
+}
+
+model InventoryItem {
+  id                   String            @id @default(cuid())
+  schoolId             String
+  school               School            @relation(fields: [schoolId], references: [id])
+  categoryId           String
+  category             InventoryCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  name                 String
+  trackingType         String            @default("CONSUMABLE") // SERIALIZED_ASSET | CONSUMABLE
+  assetReference       String?
+  description          String?
+  location             String?
+  hostelHouseId        String?
+  hostelHouse          HostelHouse?      @relation(fields: [hostelHouseId], references: [id], onDelete: SetNull)
+  totalQuantity        Int               @default(1)
+  availableQuantity    Int               @default(1)
+  minimumAlertQuantity Int               @default(0)
+  condition            String            @default("GOOD") // NEW | GOOD | FAIR | WORN | DAMAGED | MISSING | RETIRED
+  status               String            @default("AVAILABLE") // AVAILABLE | ASSIGNED | OUT_OF_STOCK | DAMAGED | MISSING | MAINTENANCE | RETIRED
+  createdById          String?
+  createdBy            Staff?            @relation("CreatedInventoryItems", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+
+  allocations   StudentInventoryAllocation[]
+  transactions  InventoryTransaction[]
+  damageReports DamagedMissingReport[]
+
+  @@unique([schoolId, assetReference])
+  @@index([schoolId, categoryId])
+  @@index([schoolId, status])
+}
+
+model StudentInventoryAllocation {
+  id                    String            @id @default(cuid())
+  schoolId              String
+  school                School            @relation(fields: [schoolId], references: [id])
+  receiptNumber         String            @unique
+  studentId             String
+  student               Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  itemId                String
+  item                  InventoryItem     @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  categoryId            String
+  category              InventoryCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  quantityIssued        Int
+  quantityReturned      Int               @default(0)
+  quantityDamaged       Int               @default(0)
+  quantityMissing       Int               @default(0)
+  issueCondition        String            @default("GOOD") // NEW | GOOD | FAIR | WORN
+  issueDate             DateTime          @default(now())
+  expectedReturnDate    DateTime?
+  actualReturnDate      DateTime?
+  status                String            @default("ISSUED") // ISSUED | PARTIALLY_RETURNED | FULLY_RETURNED | DAMAGED | MISSING | PENDING_INSPECTION
+  issuedById            String?
+  issuedBy              Staff?            @relation("InventoryIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
+  issuedByName          String
+  recipientAcknowledged Boolean           @default(false)
+  acknowledgedByName    String?
+  acknowledgedAt        DateTime?
+  issueNotes            String?
+  idempotencyKey        String?           @unique
+  lastRemindedAt        DateTime?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+
+  transactions  InventoryTransaction[]
+  damageReports DamagedMissingReport[]
+
+  @@index([schoolId, studentId, status])
+  @@index([schoolId, itemId, status])
+  @@index([schoolId, expectedReturnDate])
+}
+
+model InventoryTransaction {
+  id              String                      @id @default(cuid())
+  schoolId        String
+  school          School                      @relation(fields: [schoolId], references: [id])
+  itemId          String
+  item            InventoryItem               @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  allocationId    String?
+  allocation      StudentInventoryAllocation? @relation(fields: [allocationId], references: [id], onDelete: SetNull)
+  studentId       String?
+  student         Student?                    @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  lockerId        String?
+  locker          StudentLocker?              @relation(fields: [lockerId], references: [id], onDelete: SetNull)
+  transactionType String                      // ISSUE | PARTIAL_RETURN | FULL_RETURN | RETURN_DAMAGED | RETURN_MISSING | PENDING_INSPECTION | STOCK_ADJUSTMENT | STATUS_CHANGE
+  quantity        Int                         @default(0)
+  conditionBefore String?
+  conditionAfter  String?
+  notes           String?
+  performedById   String?
+  performedBy     Staff?                      @relation("InventoryPerformedBy", fields: [performedById], references: [id], onDelete: SetNull)
+  performedByName String
+  transactionDate DateTime                    @default(now())
+
+  @@index([schoolId, transactionDate])
+  @@index([schoolId, studentId])
+  @@index([schoolId, itemId])
+}
+
+model DamagedMissingReport {
+  id                         String                      @id @default(cuid())
+  schoolId                   String
+  school                     School                      @relation(fields: [schoolId], references: [id])
+  reportCode                 String                      @unique
+  reportType                 String                      // DAMAGED | MISSING
+  studentId                  String
+  student                    Student                     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  itemId                     String
+  item                       InventoryItem               @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  allocationId               String?
+  allocation                 StudentInventoryAllocation? @relation(fields: [allocationId], references: [id], onDelete: SetNull)
+  lockerId                   String?
+  locker                     StudentLocker?              @relation(fields: [lockerId], references: [id], onDelete: SetNull)
+  assetReference             String?
+  quantityAffected           Int                         @default(1)
+  reportedDate               DateTime                    @default(now())
+  reportedCondition          String
+  description                String
+  reportedById               String?
+  reportedBy                 Staff?                      @relation("InventoryDamageReportedBy", fields: [reportedById], references: [id], onDelete: SetNull)
+  reportedByName             String
+  investigationStatus        String                      @default("REPORTED") // REPORTED | UNDER_REVIEW | CONFIRMED_DAMAGED | CONFIRMED_MISSING | REPAIRED | REPLACED | RESOLVED
+  resolution                 String?
+  repairOrReplacementDetails String?
+  resolvedAt                 DateTime?
+  resolvedById               String?
+  resolvedBy                 Staff?                      @relation("InventoryDamageResolvedBy", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedByName             String?
+  createdAt                  DateTime                    @default(now())
+  updatedAt                  DateTime                    @updatedAt
+
+  attachments InventoryMediaAttachment[]
+
+  @@index([schoolId, reportType, investigationStatus])
+  @@index([schoolId, studentId])
+}
+
+model InventoryMediaAttachment {
+  id             String                @id @default(cuid())
+  schoolId       String
+  school         School                @relation(fields: [schoolId], references: [id])
+  scope          String                // DAMAGED_MISSING | LOCKER_INSPECTION
+  damageReportId String?
+  damageReport   DamagedMissingReport? @relation(fields: [damageReportId], references: [id], onDelete: Cascade)
+  inspectionId   String?
+  inspection     LockerInspection?     @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  originalName   String
+  mimeType       String
+  sizeBytes      Int
+  storageKey     String
+  caption        String?
+  uploadedById   String?
+  uploadedBy     Staff?                @relation("InventoryAttachmentUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  uploadedByName String
+  createdAt      DateTime              @default(now())
+
+  @@index([schoolId, scope])
+}
+
+model InventoryReminderNotification {
+  id                    String   @id @default(cuid())
+  schoolId              String
+  school                School   @relation(fields: [schoolId], references: [id])
+  reminderType          String   // APPROACHING_RETURN | OVERDUE_RETURN | LOCKER_MAINTENANCE | DAMAGED_MISSING_FOLLOWUP
+  referenceId           String
+  recipientType         String   // PARENT | STAFF
+  recipientId           String
+  recipientName         String
+  channel               String   @default("IN_APP") // IN_APP | EMAIL | SMS | WHATSAPP
+  deliveryStatus        String   @default("SENT") // SENT | DELIVERED | FAILED
+  deliveryFailureReason String?
+  directMessageId       String?
+  dedupeKey             String   @unique
+  sentAt                DateTime @default(now())
+
+  @@index([schoolId, reminderType, sentAt])
+}
+
+model AuthorityStamp {
+  id                String   @id @default(cuid())
+  schoolId          String
+  school            School   @relation(fields: [schoolId], references: [id])
+  code              String
+  name              String
+  markType          String   // SEAL | APPROVAL_STAMP | EXAM_STAMP | ADMIN_STAMP | ACADEMIC_STAMP | CUSTOM
+  sourceMode        String   @default("DESIGNED") // DESIGNED | UPLOADED
+  description       String?
+  status            String   @default("ACTIVE") // DRAFT | ACTIVE | SUSPENDED | ARCHIVED
+  activeVersionId   String?
+  replacedByStampId String?
+  createdById       String?
+  createdBy         Staff?   @relation("CreatedAuthorityStamps", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedById       String?
+  updatedBy         Staff?   @relation("UpdatedAuthorityStamps", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  versions         AuthorityStampVersion[]
+  categories       DocumentAuthorityCategory[]
+  documentVersions AuthorityDocumentVersion[]
+  events           AuthorityDocumentEvent[]
+
+  @@unique([schoolId, code])
+  @@index([schoolId, status, markType])
+}
+
+model AuthorityStampVersion {
+  id                         String         @id @default(cuid())
+  stampId                    String
+  stamp                      AuthorityStamp @relation(fields: [stampId], references: [id], onDelete: Cascade)
+  versionNumber              Int
+  status                     String         @default("DRAFT") // DRAFT | ACTIVE | SUPERSEDED | REVOKED
+  sourceMode                 String         @default("DESIGNED") // DESIGNED | UPLOADED
+  officialSchoolNameSnapshot String
+  designConfigJson           String         @default("{}")
+  centerEmblemStorageKey     String?
+  centerEmblemMimeType       String?
+  imageStorageKey            String?
+  imageMimeType              String?
+  renderedSvg                String?
+  changeReason               String?
+  effectiveFrom              DateTime?
+  supersededAt               DateTime?
+  createdById                String?
+  createdBy                  Staff?         @relation("CreatedAuthorityStampVersions", fields: [createdById], references: [id], onDelete: SetNull)
+  createdByName              String
+  activatedById              String?
+  activatedBy                Staff?         @relation("ActivatedAuthorityStampVersions", fields: [activatedById], references: [id], onDelete: SetNull)
+  activatedByName            String?
+  activatedAt                DateTime?
+  createdAt                  DateTime       @default(now())
+
+  documentVersions AuthorityDocumentVersion[]
+
+  @@unique([stampId, versionNumber])
+  @@index([stampId, status])
+}
+
+model AuthoritySignatory {
+  id                       String    @id @default(cuid())
+  schoolId                 String
+  school                   School    @relation(fields: [schoolId], references: [id])
+  staffId                  String
+  staff                    Staff     @relation("SignatoryStaff", fields: [staffId], references: [id], onDelete: Cascade)
+  designationTitle         String
+  departmentLabel          String?
+  signatureStorageKey      String?
+  signatureMimeType        String?
+  canReview                Boolean   @default(true)
+  canApprove               Boolean   @default(false)
+  canStamp                 Boolean   @default(false)
+  allowedCategoryCodesJson String    @default("[]")
+  allowedStampIdsJson      String    @default("[]")
+  status                   String    @default("ACTIVE") // ACTIVE | SUSPENDED | REVOKED
+  assignedById             String?
+  assignedBy               Staff?    @relation("AssignedAuthoritySignatories", fields: [assignedById], references: [id], onDelete: SetNull)
+  revokedById              String?
+  revokedBy                Staff?    @relation("RevokedAuthoritySignatories", fields: [revokedById], references: [id], onDelete: SetNull)
+  revokedAt                DateTime?
+  revokeReason             String?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  documentVersions AuthorityDocumentVersion[]
+  events           AuthorityDocumentEvent[]
+
+  @@unique([schoolId, staffId])
+  @@index([schoolId, status])
+}
+
+model DocumentAuthorityCategory {
+  id                        String          @id @default(cuid())
+  schoolId                  String
+  school                    School          @relation(fields: [schoolId], references: [id])
+  code                      String
+  name                      String
+  description               String?
+  defaultDepartmentLabel    String
+  requiresStamp             Boolean         @default(true)
+  defaultStampId            String?
+  defaultStamp              AuthorityStamp? @relation(fields: [defaultStampId], references: [id], onDelete: SetNull)
+  defaultPlacement          String          @default("BOTTOM_RIGHT") // TOP_RIGHT | BOTTOM_RIGHT | FOOTER | SIGNATURE_AREA | CARD_FRONT_CORNER | CARD_BACK_RIGHT
+  requireReview             Boolean         @default(false)
+  requireApproval           Boolean         @default(true)
+  autoStampOnApprove        Boolean         @default(true)
+  allowGeneratorSelfApprove Boolean         @default(false)
+  isConfidential            Boolean         @default(false)
+  confidentialityLabel      String?
+  showVerificationQr        Boolean         @default(true)
+  publicVerifiable          Boolean         @default(true)
+  active                    Boolean         @default(true)
+  createdAt                 DateTime        @default(now())
+  updatedAt                 DateTime        @updatedAt
+
+  @@unique([schoolId, code])
+  @@index([schoolId, active])
+}
+
+model AuthorityDocument {
+  id                   String   @id @default(cuid())
+  schoolId             String
+  school               School   @relation(fields: [schoolId], references: [id])
+  documentRef          String   @unique
+  categoryCode         String
+  issuingDepartment    String
+  sourceModule         String   // ID_CARD | RESULT | EXAM_BANK | BIRTHDAY_CARD | OFFICIAL_LETTER | CERTIFICATE | MANUAL
+  sourceEntityId       String?
+  title                String
+  recipientLabel       String?
+  isConfidential       Boolean  @default(false)
+  currentVersionNumber Int      @default(1)
+  status               String   @default("DRAFT") // DRAFT | PENDING_REVIEW | PENDING_APPROVAL | APPROVED | REJECTED | STAMPED | REVOKED | SUPERSEDED
+  createdById          String?
+  createdBy            Staff?   @relation("CreatedAuthorityDocuments", fields: [createdById], references: [id], onDelete: SetNull)
+  createdByName        String
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  versions AuthorityDocumentVersion[]
+  events   AuthorityDocumentEvent[]
+
+  @@index([schoolId, categoryCode, status])
+  @@index([schoolId, sourceModule, sourceEntityId])
+}
+
+model AuthorityDocumentVersion {
+  id                         String                 @id @default(cuid())
+  documentId                 String
+  document                   AuthorityDocument      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  versionNumber              Int
+  status                     String                 @default("DRAFT") // DRAFT | PENDING_REVIEW | PENDING_APPROVAL | APPROVED | REJECTED | STAMPED | REVOKED | SUPERSEDED
+  supersedesVersionId        String?
+  officialSchoolNameSnapshot String
+  payloadJson                String                 @default("{}")
+  contentHash                String
+  tokenHash                  String?                @unique
+  tokenCiphertext            String?
+  verificationCode           String?
+  stampId                    String?
+  stamp                      AuthorityStamp?        @relation(fields: [stampId], references: [id], onDelete: SetNull)
+  stampVersionId             String?
+  stampVersion               AuthorityStampVersion? @relation(fields: [stampVersionId], references: [id], onDelete: SetNull)
+  stampPlacement             String                 @default("BOTTOM_RIGHT")
+  stampSnapshotJson          String?
+  signatoryId                String?
+  signatory                  AuthoritySignatory?    @relation(fields: [signatoryId], references: [id], onDelete: SetNull)
+  signatoryNameSnapshot      String?
+  signatoryTitleSnapshot     String?
+  generatedById              String?
+  generatedBy                Staff?                 @relation("GeneratedAuthorityDocVersions", fields: [generatedById], references: [id], onDelete: SetNull)
+  generatedByName            String
+  reviewedById               String?
+  reviewedBy                 Staff?                 @relation("ReviewedAuthorityDocVersions", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedByName             String?
+  reviewedAt                 DateTime?
+  reviewNotes                String?
+  approvedById               String?
+  approvedBy                 Staff?                 @relation("ApprovedAuthorityDocVersions", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedByName             String?
+  approvedAt                 DateTime?
+  stampedById                String?
+  stampedBy                  Staff?                 @relation("StampedAuthorityDocVersions", fields: [stampedById], references: [id], onDelete: SetNull)
+  stampedByName              String?
+  stampedAt                  DateTime?
+  rejectedById               String?
+  rejectedBy                 Staff?                 @relation("RejectedAuthorityDocVersions", fields: [rejectedById], references: [id], onDelete: SetNull)
+  rejectedByName             String?
+  rejectedAt                 DateTime?
+  rejectionReason            String?
+  revokedById                String?
+  revokedBy                  Staff?                 @relation("RevokedAuthorityDocVersions", fields: [revokedById], references: [id], onDelete: SetNull)
+  revokedByName              String?
+  revokedAt                  DateTime?
+  revocationReason           String?
+  verificationCount          Int                    @default(0)
+  lastVerifiedAt             DateTime?
+  createdAt                  DateTime               @default(now())
+  updatedAt                  DateTime               @updatedAt
+
+  events AuthorityDocumentEvent[]
+
+  @@unique([documentId, versionNumber])
+  @@index([documentId, status])
+  @@index([stampVersionId])
+}
+
+model AuthorityDocumentEvent {
+  id             String                    @id @default(cuid())
+  schoolId       String
+  school         School                    @relation(fields: [schoolId], references: [id])
+  documentId     String?
+  document       AuthorityDocument?        @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  versionId      String?
+  version        AuthorityDocumentVersion? @relation(fields: [versionId], references: [id], onDelete: SetNull)
+  stampId        String?
+  stamp          AuthorityStamp?           @relation(fields: [stampId], references: [id], onDelete: SetNull)
+  signatoryId    String?
+  signatory      AuthoritySignatory?       @relation(fields: [signatoryId], references: [id], onDelete: SetNull)
+  eventType      String
+  documentRef    String?
+  categoryCode   String?
+  previousStatus String?
+  newStatus      String?
+  actorId        String?
+  actor          Staff?                    @relation("AuthorityEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actorName      String
+  actorRole      String
+  reason         String?
+  metadataJson   String?
+  ipAddress      String?
+  createdAt      DateTime                  @default(now())
+
+  @@index([schoolId, createdAt])
+  @@index([documentId, createdAt])
+  @@index([stampId, createdAt])
+}
+
+
+
+
+
+

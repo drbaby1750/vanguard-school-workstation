@@ -1,0 +1,25 @@
+# Exclude build artifacts, dependencies, local secrets, and non-runtime files from Railway upload
+node_modules/
+.next/
+out/
+build/
+dist/
+.env
+.env.*
+!.env.example
+.private-media/
+tmp/
+temp/
+tmp-storage/
+logs/
+*.log
+*.zip
+*.tsbuildinfo
+prisma/*.db
+prisma/*.db-journal
+.agent/
+docs/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

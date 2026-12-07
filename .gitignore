@@ -1,0 +1,66 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.npm-cache/
+.cache/
+.turbo/
+
+# Next.js & Build outputs
+.next/
+out/
+build/
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+
+# Platform & deployment temp folders
+.vercel/
+.railway/
+
+# IDE & System Junk
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Logs & Cache
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.aider.*
+
+# Storage & Temporary files
+tmp/
+temp/
+tmp-storage/
+.private-media/
+public/uploads/
+prisma/*.db
+prisma/*.db-journal
+prisma/*.sqlite*
+*.sqlite*
+*.dump
+*.sql.gz
+*.bak
+*.zip
